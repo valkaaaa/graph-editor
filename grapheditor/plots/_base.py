@@ -341,31 +341,25 @@ class BasePlotsMixin:
         return np.convolve(y, kernel, mode='same')
 
     def _safe_eval(self, expr, x_val, t_val, y_val=0, silent=False, **kwargs):
-        """Вычисляет математическое выражение с поддержкой Unicode и параметров."""
         if isinstance(expr, str):
             e = expr.strip()
 
-            # ---------- 1. Убираем "y =" в начале ----------
-            e = re.sub(r'^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*',
-                       '', e, flags=re.IGNORECASE)
+            # 1. Убираем левую часть уравнения (y = ...)
+            e = re.sub(r'^\s*(?:y|f\s*\(\s*x\s*\)|[a-zA-Z_]\w*)\s*=\s*', '', e, flags=re.IGNORECASE)
 
-            # ---------- 2. Unicode → Python ----------
-            # Степени
-            for sup, exp in (('⁰', '**0'), ('¹', '**1'),
-                             ('²', '**2'), ('³', '**3'),
-                             ('⁴', '**4'), ('⁵', '**5'),
-                             ('⁶', '**6'), ('⁷', '**7'),
-                             ('⁸', '**8'), ('⁹', '**9')):
-                e = e.replace(sup, exp)
-
-            # Корни и греческие буквы
+            # 2. Заменяем математические символы
+            e = e.replace('Σ', 'sum').replace('∑', 'sum')
             e = e.replace('√', 'sqrt').replace('∛', 'cbrt')
             e = e.replace('π', 'pi').replace('τ', 'tau')
             e = e.replace('θ', 'theta').replace('α', 'alpha')
             e = e.replace('β', 'beta').replace('γ', 'gamma')
             e = e.replace('λ', 'lambda_')
 
-            # Дроби в Unicode
+            # Степени и дроби
+            for sup, exp in (('⁰', '**0'), ('¹', '**1'), ('²', '**2'), ('³', '**3'),
+                             ('⁴', '**4'), ('⁵', '**5'), ('⁶', '**6'), ('⁷', '**7'),
+                             ('⁸', '**8'), ('⁹', '**9')):
+                e = e.replace(sup, exp)
             e = e.replace('½', '(1/2)').replace('⅓', '(1/3)')
             e = e.replace('⅔', '(2/3)').replace('¼', '(1/4)')
             e = e.replace('¾', '(3/4)').replace('⅛', '(1/8)')
@@ -375,18 +369,12 @@ class BasePlotsMixin:
             e = e.replace('·', '*').replace('−', '-')
             e = e.replace('∞', 'inf').replace('\u00a0', ' ')
 
-            # ^ → ** (но не в тексте "x^2" → "x**2")
+            # 3. Математический синтаксис
             e = e.replace('^', '**')
-
-            # 2sin(x) → 2*sin(x)
-            e = re.sub(r'(\d)(sin|cos|tan|exp|log|sqrt|erf|abs|pi)',
-                       r'\1*\2', e)
-            # 2x → 2*x
+            e = re.sub(r'(\d)(sin|cos|tan|exp|log|sqrt|erf|abs|pi)', r'\1*\2', e)
             e = re.sub(r'(\d)(x|y|t)\b(?!\d)', r'\1*\2', e)
-            # (x+1)(x-1) → (x+1)*(x-1)
             e = re.sub(r'\)\s*\(', ')*(', e)
 
-            # |...| → abs(...)
             prev = None
             guard = 0
             while prev != e and guard < 10:
@@ -394,92 +382,96 @@ class BasePlotsMixin:
                 e = re.sub(r'\|([^|]+)\|', r'abs(\1)', e)
                 guard += 1
 
-            # ln(x) → log(x)
             e = re.sub(r'\bln\s*\(', 'log(', e)
             e = re.sub(r'\bln\s+', 'log(', e)
+            e = re.sub(r'\b(sin|cos|tan|log|exp|sqrt|abs)\s+([a-zA-Z0-9_]+)', r'\1(\2)', e)
 
-            # Функция без скобок: sin x → sin(x)
+            # 4. СУММИРОВАНИЕ: sum(expr, var, start, end)
+            # Используем (.*?) чтобы захватить выражение с запятыми, если они есть
+            for _ in range(5):
+                old_e = e
+                e = re.sub(
+                    r'\bsum\((.*?),\s*([a-zA-Z_]\w*),\s*([^,]+),\s*([^)]+)\)',
+                    r'np.sum([\1 for \2 in np.arange(\3, \4 + 1)], axis=0)',
+                    e
+                )
+                if old_e == e:
+                    break
+
+            # 5. ПРЕДЕЛЫ: limit(expr, var, value)
             e = re.sub(
-                r'\b(sin|cos|tan|log|exp|sqrt|abs)\s+([a-zA-Z0-9_]+)',
-                r'\1(\2)', e)
+                r'\blimit\((.*?),\s*([a-zA-Z_]\w*),\s*([^)]+)\)',
+                r'__limit("\1", "\2", "\3")',
+                e
+            )
 
             expr = e
 
-        # ---------- 3. Базовые функции ----------
+        # 6. Базовые функции
         sd = {
-            "abs": np.abs, "sign": np.sign,
-            "floor": np.floor, "ceil": np.ceil, "round": np.round,
-            "trunc": np.trunc, "rint": np.rint,
+            "abs": np.abs, "sign": np.sign, "floor": np.floor, "ceil": np.ceil,
+            "round": np.round, "trunc": np.trunc, "rint": np.rint,
             "min": np.minimum, "max": np.maximum, "clip": np.clip,
             "where": np.where, "power": np.power, "mod": np.mod,
-
             "sin": np.sin, "cos": np.cos, "tan": np.tan,
-            "arcsin": np.arcsin, "arccos": np.arccos,
-            "arctan": np.arctan, "arctan2": np.arctan2,
-            "hypot": np.hypot,
-            "sinh": np.sinh, "cosh": np.cosh, "tanh": np.tanh,
-            "arcsinh": np.arcsinh, "arccosh": np.arccosh,
-            "arctanh": np.arctanh,
-            "deg2rad": np.deg2rad, "rad2deg": np.rad2deg,
-
+            "arcsin": np.arcsin, "arccos": np.arccos, "arctan": np.arctan,
+            "hypot": np.hypot, "sinh": np.sinh, "cosh": np.cosh, "tanh": np.tanh,
             "exp": np.exp, "exp2": np.exp2, "expm1": np.expm1,
-            "log": np.log, "log10": np.log10, "log2": np.log2,
-            "log1p": np.log1p,
+            "log": np.log, "log10": np.log10, "log2": np.log2, "log1p": np.log1p,
             "sqrt": np.sqrt, "cbrt": np.cbrt,
-
             "cumsum": np.cumsum, "diff": np.diff,
             "average": np.average, "median": np.median, "std": np.std,
-
-            "real": np.real, "imag": np.imag, "angle": np.angle,
-            "conj": np.conj,
-
-            "pi": np.pi, "e": np.e, "tau": 2 * np.pi,
-            "inf": np.inf, "nan": np.nan,
+            "real": np.real, "imag": np.imag, "angle": np.angle, "conj": np.conj,
+            "pi": np.pi, "e": np.e, "tau": 2 * np.pi, "inf": np.inf, "nan": np.nan,
+            "np": np,
         }
 
-        # ---------- 4. Переменные ----------
+        # 7. Функция предела
+        def __limit(expr_str, var_name, val_str):
+            try:
+                import sympy as sp
+                local_dict = {"pi": sp.pi, "e": sp.E, "inf": sp.oo}
+                var = sp.Symbol(var_name)
+                expr = sp.sympify(expr_str, locals=local_dict)
+                val = sp.sympify(val_str, locals=local_dict)
+                res = sp.limit(expr, var, val)
+                return float(res)
+            except Exception:
+                return float('nan')
+
+        sd["__limit"] = __limit
+
+        # Переменные
         sd["x"] = x_val
         sd["y"] = y_val
         sd["t"] = t_val
-        sd.update(kwargs)  # Пользовательские параметры a, b, c...
+        sd.update(kwargs)
 
-        # ---------- 5. Функция Хевисайда (всегда) ----------
+        # Спецфункции
         def _heaviside(x, h0=0.5):
             return np.heaviside(x, h0)
+
         sd["heaviside"] = _heaviside
 
-        # ---------- 6. Спецфункции scipy ----------
         try:
             from scipy import special as sp
-            for name, attr in [
-                ("erf", "erf"), ("erfc", "erfc"),
-                ("gamma", "gamma"), ("lgamma", "gammaln"),
-                ("jv", "jv"), ("yv", "yv"),
-            ]:
+            for name, attr in [("erf", "erf"), ("erfc", "erfc"), ("gamma", "gamma"),
+                               ("lgamma", "gammaln"), ("jv", "jv"), ("yv", "yv")]:
                 if hasattr(sp, attr):
                     sd[name] = getattr(sp, attr)
-
             if hasattr(sp, "airy"):
                 sd["airy"] = lambda x: sp.airy(x)[0]
-
-            if hasattr(sp, "heaviside"):
-                sd["heaviside"] = sp.heaviside
         except (ImportError, AttributeError):
             pass
 
-        # ---------- 7. Вычисление ----------
-        try:
-            # Поддержка SymPy-объектов (если они переданы)
-            import sympy as sp_mod
-            if isinstance(x_val, sp_mod.Expr):
-                return sp_mod.lambdify(
-                    list(kwargs.keys()) + ['x', 't', 'y'],
-                    expr, modules=[sd])(**kwargs, x=x_val, t=t_val, y=y_val)
-        except ImportError:
-            pass
+        # --- ИСПРАВЛЕНИЕ LIST COMPREHENSIONS ---
+        # Чтобы sin(n*x) работал внутри [ ... for n in ... ], мы должны
+        # передать словарь sd в globals, а не только в locals.
+        global_env = {"__builtins__": {}}
+        global_env.update(sd)
 
         try:
-            return eval(expr, {"__builtins__": {}}, sd)
+            return eval(expr, global_env)
         except Exception as e:
             if not silent and not self.live_preview_var.get():
                 messagebox.showerror(tr.t('msg.formula_error'), str(e))

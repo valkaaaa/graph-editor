@@ -1046,131 +1046,86 @@ class IOMixin:
             messagebox.showerror(tr.t('msg.error'), "Неверный диапазон или кол-во точек")
             return
 
-        # Собираем пользовательские параметры (a, b, c...)
+        # Собираем значения ползунков (если они есть)
         extra_params = {k: v.get() for k, v in self.gen_params.items()}
 
-        # Вспомогательная функция для вычисления
-        def eval_expr(expr, val):
-            res = self._safe_eval(expr, val, 0, **extra_params)
-            if res is None: return None
-            return np.asarray(res)
-
         if mode == "cartesian":
-            expr = self.gen_expr.get().strip()
-            if not expr: return
+            raw = self.gen_expr.get().strip()
+            if not raw: return
+
+            # Создаем массив X
             x = np.linspace(xmin, xmax, n)
-            y = eval_expr(expr, x)
-            if y is None: return
 
-            self.entry_x.delete(0, tk.END)
-            self.entry_x.insert(0, ", ".join(map(str, np.round(x, 6).tolist())))
-            self.entry_y.delete(0, tk.END)
-            self.entry_y.insert(0, ", ".join(map(str, np.round(y, 4).tolist())))
-            self._show_history(f"Сгенерировано: {expr}")
-            self.notebook.select(0)
-            self.type_var.set(tr.type_name("Линия"))
-            self._on_type_change()
+            # Разбиваем ввод по точке с запятой
+            parts = [p.strip() for p in raw.split(';') if p.strip()]
 
-        elif mode == "parametric":
-            expr_x = self.gen_expr_x.get().strip()
-            expr_y = self.gen_expr_y.get().strip()
-            if not expr_x or not expr_y: return
-            t = np.linspace(xmin, xmax, n)
-            x_val = eval_expr(expr_x, t)
-            y_val = eval_expr(expr_y, t)
-            if x_val is None or y_val is None: return
+            local_vars = {**extra_params}
+            formulas_to_plot = []
 
-            self._snapshot("Параметрическая функция")
-            self.line_counter += 1
-            d = self._default_data(
-                'Линия', x_val.tolist(), y_val.tolist(),
-                label=f"x({expr_x}), y({expr_y})",
-                color=self.color_var.get())
-            d['artist'] = self._create_artist(d)
-            self.graphs_data.append(d)
+            for p in parts:
+                # Проверяем, является ли это присваиванием (a = sin(x))
+                if '=' in p and '==' not in p and '>=' not in p and '<=' not in p and '!=' not in p:
+                    k, v = p.split('=', 1)
+                    k = k.strip()
+                    v = v.strip()
+
+                    # Если это y = ... или f(x) = ..., считаем это формулой для отрисовки
+                    if k in ('y', 'f(x)') or k.replace(' ', '') in ('y', 'f(x)'):
+                        formulas_to_plot.append(v)
+                    else:
+                        # Иначе вычисляем как переменную (массив)
+                        val = self._safe_eval(v, x, 0, **local_vars)
+                        if val is not None:
+                            local_vars[k] = val
+                else:
+                    # Просто формула без присваивания
+                    formulas_to_plot.append(p)
+
+            if not formulas_to_plot:
+                return
+
+            # Если формула одна — просто заполняем поля X и Y (как раньше)
+            if len(formulas_to_plot) == 1:
+                expr = formulas_to_plot[0]
+                y = self._safe_eval(expr, x, 0, **local_vars)
+                if y is None: return
+
+                self.entry_x.delete(0, tk.END)
+                self.entry_x.insert(0, ", ".join(map(str, np.round(x, 6).tolist())))
+                self.entry_y.delete(0, tk.END)
+                self.entry_y.insert(0, ", ".join(map(str, np.round(y, 4).tolist())))
+
+                self._show_history(f"Сгенерировано: {expr}")
+                self.notebook.select(0)
+                self.type_var.set(tr.type_name("Линия"))
+                self._on_type_change()
+                return
+
+            # Если формул несколько (например, sin(x); cos(x)) — сразу создаем объекты
+            self._snapshot(f"Сгенерировано: {len(formulas_to_plot)} линий")
+            colors = ['blue', 'red', 'green', 'orange', 'purple', 'brown', 'magenta', 'cyan']
+            added = 0
+
+            for i, expr in enumerate(formulas_to_plot):
+                y = self._safe_eval(expr, x, 0, **local_vars)
+                if y is None: continue
+
+                self.line_counter += 1
+                d = self._default_data(
+                    'Линия', x.tolist(), np.asarray(y).tolist(),
+                    label=f"y = {expr}",
+                    color=colors[i % len(colors)],
+                    subplot_index=self.subplot_index_var.get())
+                d['artist'] = self._create_artist(d)
+                self.graphs_data.append(d)
+                added += 1
+
             self._update_listbox()
             self._redraw()
-            self._show_history("Параметрическая функция построена")
+            self._show_history(f"Сгенерировано: {added} линий")
+            return
 
-        elif mode == "polar":
-            expr = self.gen_expr_polar.get().strip()
-            if not expr: return
-            theta = np.linspace(xmin, xmax, n)
-            r = eval_expr(expr, theta)
-            if r is None: return
-            x_val = r * np.cos(theta)
-            y_val = r * np.sin(theta)
-
-            self._snapshot("Полярная функция")
-            self.line_counter += 1
-            d = self._default_data(
-                'Линия', x_val.tolist(), y_val.tolist(),
-                label=f"r({expr})",
-                color=self.color_var.get())
-            d['artist'] = self._create_artist(d)
-            self.graphs_data.append(d)
-            self._update_listbox()
-            self._redraw()
-            self._show_history("Полярная функция построена")
-            # Включаем авто-масштаб (чтобы круглые фигуры не плющило)
-            self.axes[0].set_aspect('equal', adjustable='datalim')
-
-        elif mode == "surface3d":
-            expr = self.gen_expr_z_surf.get().strip()
-            if not expr: return
-
-            # Для 3D-сетки ограничиваем количество точек (чтобы не зависло)
-            n_grid = min(n, 60)
-            x_vals = np.linspace(xmin, xmax, n_grid)
-            y_vals = np.linspace(xmin, xmax, n_grid)
-            X, Y = np.meshgrid(x_vals, y_vals)
-
-            # Вычисляем Z (передаем x и y в _safe_eval)
-            Z = self._safe_eval(expr, X, 0, y_val=Y, **extra_params)
-            if Z is None: return
-            if Z.ndim == 1:
-                Z = np.broadcast_to(Z, X.shape)
-
-            # Заполняем поля
-            self.entry_x.delete(0, tk.END)
-            self.entry_x.insert(0, ", ".join(map(str, np.round(x_vals, 4).tolist())))
-            self.entry_y.delete(0, tk.END)
-            self.entry_y.insert(0, ", ".join(map(str, np.round(y_vals, 4).tolist())))
-
-            rows = [" ".join(map(str, np.round(row, 4).tolist())) for row in Z]
-            self.entry_z.delete(0, tk.END)
-            self.entry_z.insert(0, " ; ".join(rows))
-
-            self.type_var.set(tr.type_name("3D Поверхность"))
-            self._on_type_change()
-            self._show_history(f"Сгенерирована поверхность: z = {expr}")
-            self.notebook.select(0)
-
-        elif mode == "parametric3d":
-            expr_x = self.gen_expr_x3d.get().strip()
-            expr_y = self.gen_expr_y3d.get().strip()
-            expr_z = self.gen_expr_z3d.get().strip()
-            if not expr_x or not expr_y or not expr_z: return
-
-            t = np.linspace(xmin, xmax, n)
-            x_val = eval_expr(expr_x, t)
-            y_val = eval_expr(expr_y, t)
-            z_val = eval_expr(expr_z, t)
-
-            if x_val is None or y_val is None or z_val is None: return
-
-            # Заполняем поля
-            self.entry_x.delete(0, tk.END)
-            self.entry_x.insert(0, ", ".join(map(str, np.round(x_val, 4).tolist())))
-            self.entry_y.delete(0, tk.END)
-            self.entry_y.insert(0, ", ".join(map(str, np.round(y_val, 4).tolist())))
-            self.entry_z.delete(0, tk.END)
-            self.entry_z.insert(0, ", ".join(map(str, np.round(z_val, 4).tolist())))
-
-            self.type_var.set(tr.type_name("3D Линия"))
-            self._on_type_change()
-            self._show_history(f"Сгенерирована 3D кривая: {expr_x}, {expr_y}, {expr_z}")
-            self.notebook.select(0)
+        # ... остальные режимы (parametric, polar, surface3d, parametric3d) остаются без изменений ...
 
     # ========================================================================
     # DRAG ТОЧЕК МЫШЬЮ

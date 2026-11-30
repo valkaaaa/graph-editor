@@ -374,7 +374,7 @@ class Artists3DMixin:
                 rmin, rmax = 0.1, 2.0
 
             r_vals = np.linspace(rmin, rmax, 60)
-            th_vals = np.linspace(0, 2 * np.pi, 120)
+            th_vals = np.linspace(-2 * np.pi, 2 * np.pi, 120)
             R, TH = np.meshgrid(r_vals, th_vals)
             Z_complex = R * np.exp(1j * TH)
             try:
@@ -390,11 +390,11 @@ class Artists3DMixin:
 
             X_out = R * np.cos(TH)
             Y_out = R * np.sin(TH)
-            Z_out = np.real(W)
+            Z_out = np.imag(W)
             try:
                 artist = base_ax.plot_surface(
                     X_out, Y_out, Z_out,
-                    facecolors=plt.get_cmap('viridis')(
+                    facecolors=plt.get_cmap('twilight')(
                         (np.angle(W) + np.pi) / (2 * np.pi)),
                     edgecolor='none', alpha=0.9)
             except Exception:

@@ -1,24 +1,12 @@
-import os, sys
-
-ROOT = os.path.dirname(os.path.abspath(__file__))
-PKG = os.path.join(ROOT, 'grapheditor')
-
-for p in (ROOT, PKG):
-    if p not in sys.path:
-        sys.path.insert(0, p)
-
-os.chdir(ROOT)
-
-
 def main():
     import tkinter as tk
     from tkinterdnd2 import TkinterDnD
     from grapheditor.main import AdvancedGraphEditorApp
+    from setup import setup_package
 
+    setup_package()
     root = TkinterDnD.Tk()
     app = AdvancedGraphEditorApp(root)
     root.mainloop()
 
-
-if __name__ == '__main__':
-    main()
+if __name__ == '__main__': main()
