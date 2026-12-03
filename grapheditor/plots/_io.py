@@ -1125,7 +1125,153 @@ class IOMixin:
             self._show_history(f"Сгенерировано: {added} линий")
             return
 
-        # ... остальные режимы (parametric, polar, surface3d, parametric3d) остаются без изменений ...
+        try:
+            xmin = float(self.gen_xmin.get().replace(',', '.'))
+            xmax = float(self.gen_xmax.get().replace(',', '.'))
+            n = int(self.gen_n.get())
+        except ValueError:
+            messagebox.showerror(tr.t('msg.error'),
+                                 "Неверный диапазон или кол-во точек")
+            return
+        extra_params = {k: v.get() for k, v in self.gen_params.items()}
+        colors = ['blue', 'red', 'green', 'orange', 'purple',
+                  'brown', 'magenta', 'cyan']
+
+        # ==================================================================
+        # ПАРАМЕТРИЧЕСКАЯ 2D: x(t), y(t)
+        # ==================================================================
+        if mode == "parametric":
+            ex_x = self.gen_expr_x.get().strip()
+            ex_y = self.gen_expr_y.get().strip()
+            if not ex_x or not ex_y:
+                return
+            t = np.linspace(xmin, xmax, n)
+            xs = self._safe_eval(ex_x, 0, t, silent=True, **extra_params)
+            ys = self._safe_eval(ex_y, 0, t, silent=True, **extra_params)
+            if xs is None or ys is None:
+                messagebox.showerror(tr.t('msg.error'),
+                                     tr.t('msg.formula_error'))
+                return
+            self._snapshot(f"Генератор: параметрическая")
+            xs_l = [float(v) for v in np.asarray(xs)]
+            ys_l = [float(v) for v in np.asarray(ys)]
+            # Один объект-Линия со всеми точками (не n отдельных)
+            self.line_counter += 1
+            d = self._default_data(
+                'Линия', xs_l, ys_l,
+                label=f"x(t)={ex_x}; y(t)={ex_y}",
+                color=colors[0],
+                subplot_index=self.subplot_index_var.get())
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._show_history(f"Параметрическая: {len(t)} точек")
+            return
+
+        # ==================================================================
+        # ПОЛЯРНАЯ: r(θ)
+        # ==================================================================
+        if mode == "polar":
+            expr = self.gen_expr_polar.get().strip()
+            if not expr:
+                return
+            theta = np.linspace(xmin, xmax, n)
+            r = self._safe_eval(expr, theta, 0, silent=True,
+                                theta=theta, **extra_params)
+            if r is None:
+                messagebox.showerror(tr.t('msg.error'),
+                                     tr.t('msg.formula_error'))
+                return
+            self._snapshot(f"Генератор: полярная")
+            r_arr = np.asarray(r)
+            theta_deg = np.rad2deg(theta)
+            deg_list = [float(v) for v in theta_deg]
+            r_list = [float(v) for v in r_arr]
+            self.line_counter += 1
+            d = self._default_data(
+                'Радиальная', deg_list, r_list,
+                label=f"r(θ)={expr}",
+                color=colors[0],
+                subplot_index=self.subplot_index_var.get())
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._show_history(f"Полярная: {len(theta)} точек")
+            return
+
+        # ==================================================================
+        # ПОВЕРХНОСТЬ 3D: z = f(x, y)
+        # ==================================================================
+        if mode == "surface3d":
+            expr = self.gen_expr_z_surf.get().strip()
+            if not expr:
+                return
+            side = max(5, int(np.sqrt(n)) + 1)
+            xg = np.linspace(xmin, xmax, side)
+            yg = np.linspace(xmin, xmax, side)
+            X, Y = np.meshgrid(xg, yg)
+            Z = self._safe_eval(expr, X, 0, Y, silent=True, **extra_params)
+            if Z is None:
+                messagebox.showerror(tr.t('msg.error'),
+                                     tr.t('msg.formula_error'))
+                return
+            Z = np.asarray(Z, dtype=float)
+            self._snapshot(f"Генератор: поверхность 3D")
+            self._ensure_correct_axes_dimension(True)
+            self.line_counter += 1
+            d = self._default_data(
+                '3D Поверхность', xg.tolist(), yg.tolist(),
+                label=f"z={expr}",
+                heatmap_data=Z.tolist(),
+                color=colors[0],
+                subplot_index=self.subplot_index_var.get())
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._show_history(f"Поверхность 3D: {side}×{side}")
+            return
+
+        # ==================================================================
+        # ПАРАМЕТРИЧЕСКАЯ 3D: x(t), y(t), z(t)
+        # ==================================================================
+        if mode == "parametric3d":
+            ex_x = self.gen_expr_x3d.get().strip()
+            ex_y = self.gen_expr_y3d.get().strip()
+            ex_z = self.gen_expr_z3d.get().strip()
+            if not ex_x or not ex_y or not ex_z:
+                return
+            t = np.linspace(xmin, xmax, n)
+            xs = self._safe_eval(ex_x, 0, t, silent=True, **extra_params)
+            ys = self._safe_eval(ex_y, 0, t, silent=True, **extra_params)
+            zs = self._safe_eval(ex_z, 0, t, silent=True, **extra_params)
+            if xs is None or ys is None or zs is None:
+                messagebox.showerror(tr.t('msg.error'),
+                                     tr.t('msg.formula_error'))
+                return
+            self._snapshot(f"Генератор: параметрическая 3D")
+            self._ensure_correct_axes_dimension(True)
+            xs_l = [float(v) for v in np.asarray(xs)]
+            ys_l = [float(v) for v in np.asarray(ys)]
+            zs_l = [float(v) for v in np.asarray(zs)]
+            self.line_counter += 1
+            d = self._default_data(
+                '3D Линия', xs_l, ys_l, z=zs_l,
+                label=f"({ex_x}; {ex_y}; {ex_z})",
+                color=colors[0],
+                subplot_index=self.subplot_index_var.get())
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._show_history(f"Параметрическая 3D: {len(t)} точек")
+            return
+
+        messagebox.showwarning(tr.t('msg.warning'),
+                               "Неизвестный режим генератора")
+
 
     # ========================================================================
     # DRAG ТОЧЕК МЫШЬЮ
