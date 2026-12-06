@@ -107,6 +107,10 @@ class CreateArtistMixin(
         if registry is not None and t in registry.chart_types:
             return registry.call_draw(self, target_ax, data)
 
+        # ---------- Аннотация-текст ----------
+        if t == "Текст":
+            return self._draw_text(data, base_ax, target_ax)
+
         # ---------- Диспетчеризация по категориям ----------
         if t in TYPES_3D:
             return self._draw_3d(data, base_ax, target_ax)
@@ -136,3 +140,46 @@ class CreateArtistMixin(
             return artist
         except Exception:
             return None
+
+    # ------------------------------------------------------------------
+    # АННОТАЦИЯ-ТЕКСТ
+    # ------------------------------------------------------------------
+    def _draw_text(self, data, base_ax, target_ax):
+        """Рисует текстовую аннотацию на холсте.
+
+        Хранение в data:
+          data['text']    — сам текст
+          data['x'], data['y'] — позиция (data-координаты, [x], [y])
+          data['color']   — цвет текста
+          data['text_size']   — размер шрифта (pt)
+          data['font_family'] — имя шрифта
+        """
+        text = data.get('text', '')
+        if not text:
+            return None
+        xs = data.get('x') or [0.0]
+        ys = data.get('y') or [0.0]
+        x = float(xs[0]) if xs else 0.0
+        y = float(ys[0]) if ys else 0.0
+
+        color = data.get('color', 'black')
+        size = float(data.get('text_size', 12))
+        font = data.get('font_family', 'DejaVu Sans') or 'DejaVu Sans'
+
+        try:
+            artist = target_ax.text(
+                x, y, text,
+                color=color,
+                fontsize=size,
+                fontfamily=font,
+                ha='left', va='bottom',
+                zorder=1000,
+            )
+        except Exception:
+            try:
+                artist = target_ax.text(
+                    x, y, text, color=color,
+                    fontsize=size, ha='left', va='bottom', zorder=1000)
+            except Exception:
+                return None
+        return artist

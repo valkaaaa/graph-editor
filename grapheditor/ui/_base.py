@@ -314,6 +314,9 @@ class BaseUIMixin:
             tr.t('gen.rnd_shape_3d'),
             tr.t('gen.rnd_shape_3d_grid')]
 
+        if hasattr(self, '_rebuild_gen_combos'):
+            self._rebuild_gen_combos()
+
         self.status_var.set(tr.t('status.ready'))
         self._update_listbox()
         self._redraw()

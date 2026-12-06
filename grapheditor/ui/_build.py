@@ -3,7 +3,8 @@ import tkinter as tk
 
 from tkinter import ttk
 
-from translator import (tr, INTERNAL_TYPES, INTERNAL_ANIM_TYPES)
+from translator import (tr, INTERNAL_TYPES, INTERNAL_ANIM_TYPES,
+                        TPL_LITERAL_EXPR, TPL_TO_KEY)
 from settings import UNIT_TO_M, attach_tooltip, FORMULA_TEMPLATES
 
 
@@ -295,34 +296,19 @@ class BuildUIMixin:
 
         self.gen_mode_var = tk.StringVar(value="cartesian")
         self.gen_template_var = tk.StringVar()
+        self._mode_display_var = tk.StringVar()
 
-        self._tr_label(mode_row, 'Режим:').pack(side=tk.LEFT)
-        self.gen_mode_combo = ttk.Combobox(mode_row, textvariable=self.gen_mode_var, state="readonly", width=20)
-        self.gen_mode_combo['values'] = [
-            "Декартова (y=f(x))",
-            "Параметрическая 2D",
-            "Полярная (r=θ)",
-            "Поверхность 3D (z=f(x,y))",
-            "Параметрическая 3D"
-        ]
-        self._mode_map = {
-            "Декартова (y=f(x))": "cartesian",
-            "Параметрическая 2D": "parametric",
-            "Полярная (r=θ)": "polar",
-            "Поверхность 3D (z=f(x,y))": "surface3d",
-            "Параметрическая 3D": "parametric3d"
-        }
-        self._mode_rev_map = {v: k for k, v in self._mode_map.items()}
-
-        self.gen_mode_combo.current(0)
-        self.gen_mode_combo.pack(side=tk.LEFT, padx=5)
+        self._tr_label(mode_row, 'gen.mode').pack(side=tk.LEFT)
+        self.gen_mode_combo = ttk.Combobox(mode_row, textvariable=self._mode_display_var, state="readonly", width=20)
         self.gen_mode_combo.bind("<<ComboboxSelected>>", self._on_mode_change)
 
-        self._tr_label(mode_row, 'Шаблон:').pack(side=tk.LEFT, padx=(10, 0))
-        tmpl_combo = ttk.Combobox(mode_row, textvariable=self.gen_template_var, state="readonly", width=18)
-        tmpl_combo['values'] = list(FORMULA_TEMPLATES.keys())
-        tmpl_combo.pack(side=tk.LEFT, padx=5)
-        tmpl_combo.bind("<<ComboboxSelected>>", self._on_template_select)
+        self._tr_label(mode_row, 'gen.template').pack(side=tk.LEFT, padx=(10, 0))
+        self.tmpl_combo = ttk.Combobox(mode_row, textvariable=self.gen_template_var, state="readonly", width=18)
+        self.tmpl_combo.bind("<<ComboboxSelected>>", self._on_template_select)
+
+        self.gen_mode_combo.pack(side=tk.LEFT, padx=5)
+        self.tmpl_combo.pack(side=tk.LEFT, padx=5)
+        self._rebuild_gen_combos()
 
         ttk.Button(mode_row, text="?", width=3, command=self._show_formula_help).pack(side=tk.RIGHT, padx=(5, 0))
 
@@ -416,32 +402,32 @@ class BuildUIMixin:
         # 4. Кнопки символьных операций (SymPy)
         sympy_row = ttk.Frame(tab_gen)
         sympy_row.pack(fill=tk.X, pady=(0, 5))
-        ttk.Button(sympy_row, text="Упростить",
+        ttk.Button(sympy_row, text=tr.t('gen.simplify'),
                    command=lambda: self._sympy_transform('simplify')).pack(side=tk.LEFT, padx=1, expand=True, fill=tk.X)
-        ttk.Button(sympy_row, text="Производная",
+        ttk.Button(sympy_row, text=tr.t('gen.diff'),
                    command=lambda: self._sympy_transform('diff')).pack(side=tk.LEFT, padx=1, expand=True, fill=tk.X)
-        ttk.Button(sympy_row, text="Интеграл",
+        ttk.Button(sympy_row, text=tr.t('gen.integrate'),
                    command=lambda: self._sympy_transform('integrate')).pack(side=tk.LEFT, padx=1, expand=True, fill=tk.X)
-        ttk.Button(sympy_row, text="Скобки",
+        ttk.Button(sympy_row, text=tr.t('gen.expand'),
                    command=lambda: self._sympy_transform('expand')).pack(side=tk.LEFT, padx=1, expand=True, fill=tk.X)
 
         # 5. ИИ-помощник
-        ai_frame = self._tr_labelframe(tab_gen, 'ИИ-помощник (локальный)', padding=5)
-        ai_frame.pack(fill=tk.X, pady=5)
+        ai_frame = self._tr_labelframe(tab_gen, tr.t('gen.ai_title'), padding=5)
+        # ai_frame.pack(fill=tk.X, pady=5)
         ai_row = ttk.Frame(ai_frame)
-        ai_row.pack(fill=tk.X)
+        # ai_row.pack(fill=tk.X)
         self.ai_prompt_var = tk.StringVar()
-        ttk.Entry(ai_row, textvariable=self.ai_prompt_var).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 5))
-        ttk.Button(ai_row, text="✨ Сгенерировать", command=self._ai_generate_formula).pack(side=tk.RIGHT)
+        # ttk.Entry(ai_row, textvariable=self.ai_prompt_var).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 5))
+        # ttk.Button(ai_row, text=tr.t('gen.ai_generate'), command=self._ai_generate_formula).pack(side=tk.RIGHT)
 
         ai_model_row = ttk.Frame(ai_frame)
-        ai_model_row.pack(fill=tk.X, pady=(4, 0))
-        ttk.Label(ai_model_row, text="Модель:").pack(side=tk.LEFT)
+        # ai_model_row.pack(fill=tk.X, pady=(4, 0))
+        # ttk.Label(ai_model_row, text=tr.t('gen.model')).pack(side=tk.LEFT)
         self.ai_model_var = tk.StringVar(value="qwen2.5-coder:1.5b")
-        ttk.Entry(ai_model_row, textvariable=self.ai_model_var, width=20).pack(side=tk.LEFT, padx=5)
+        # ttk.Entry(ai_model_row, textvariable=self.ai_model_var, width=20).pack(side=tk.LEFT, padx=5)
 
         # 6. Параметры (ползунки)
-        self.frame_params = ttk.LabelFrame(tab_gen, text="Параметры")
+        self.frame_params = ttk.LabelFrame(tab_gen, text=tr.t('gen.params'))
         self.frame_params.pack(fill=tk.X, pady=5)
         self.gen_params = {}
 
@@ -455,7 +441,7 @@ class BuildUIMixin:
         self.gen_expr_y3d.bind("<KeyRelease>", self._update_gen_params)
         self.gen_expr_z3d.bind("<KeyRelease>", self._update_gen_params)
 
-        # 7. Диапазон и кнопка генерации
+        # 6. Диапазон и кнопка генерации
         rf = ttk.Frame(tab_gen)
         rf.pack(fill=tk.X, pady=5)
         self._tr_label(rf, 'gen.from').pack(side=tk.LEFT)
@@ -474,7 +460,7 @@ class BuildUIMixin:
         self._tr_button_icon(tab_gen, 'gen.generate_btn', 'generate',
                              self._generate_data).pack(fill=tk.X, pady=10)
 
-        # 8. Генератор случайных данных
+        # 7. Генератор случайных данных
         rnd_frame = self._tr_labelframe(tab_gen, 'gen.random_title', padding=5)
         rnd_frame.pack(fill=tk.X, pady=5)
 
@@ -719,6 +705,23 @@ class BuildUIMixin:
         self.plot_notebook.bind('<<NotebookTabChanged>>', self._on_plot_tab_changed)
         self._build_documents_bar(right_frame)
         self.plot_frame = None
+
+    def _rebuild_gen_combos(self):
+        """Пересобрать значения комбобоксов режима и шаблона (для языков)."""
+        self._mode_keys = ["cartesian", "parametric", "polar",
+                           "surface3d", "parametric3d"]
+        self._mode_rev_map = {k: tr.t('gen.mode_' + k) for k in self._mode_keys}
+        self._mode_map = {v: k for k, v in self._mode_rev_map.items()}
+        self.gen_mode_combo['values'] = [self._mode_rev_map[k]
+                                         for k in self._mode_keys]
+        mode = self.gen_mode_var.get() or "cartesian"
+        self._mode_display_var.set(self._mode_rev_map.get(
+            mode, self._mode_rev_map['cartesian']))
+
+        self._tmpl_keys = [TPL_LITERAL_EXPR] + list(TPL_TO_KEY.keys())
+        self.tmpl_combo['values'] = [tr.tpl_name(k) for k in self._tmpl_keys]
+        ru_key = getattr(self, '_gen_template_ru', None) or self._tmpl_keys[0]
+        self.gen_template_var.set(tr.tpl_name(ru_key))
 
     # ========================================================================
     # ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ UI
@@ -995,18 +998,22 @@ class BuildUIMixin:
         # Кнопки
         btn_frame = ttk.Frame(win, padding=10)
         btn_frame.pack(fill=tk.X, side=tk.BOTTOM)
-        ttk.Button(btn_frame, text="Выбрать", command=on_select).pack(side=tk.RIGHT, padx=5)
-        ttk.Button(btn_frame, text="Отмена", command=win.destroy).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(btn_frame, text=tr.t('gen.pick'), command=on_select).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(btn_frame, text=tr.t('gen.cancel'), command=win.destroy).pack(side=tk.RIGHT, padx=5)
 
     def _on_template_select(self, event=None):
-        name = self.gen_template_var.get()
-        tmpl = FORMULA_TEMPLATES.get(name)
+        display = self.gen_template_var.get()
+        # Внутренний RU-ключ шаблона по локализованному имени
+        ru_key = tr.find_tpl_by_display(display)
+        tmpl = FORMULA_TEMPLATES.get(ru_key)
         if not tmpl:
             return
+        self._gen_template_ru = ru_key
 
         mode = tmpl.get("mode", "cartesian")
         self.gen_mode_var.set(mode)
-        self.gen_mode_combo.set(self._mode_rev_map.get(mode, "Декартова (y=f(x))"))
+        self._mode_display_var.set(self._mode_rev_map.get(
+            mode, tr.t('gen.mode_cartesian')))
 
         for f in [self.frame_cartesian, self.frame_parametric,
                   self.frame_polar, self.frame_surface3d, self.frame_parametric3d]:
@@ -1074,7 +1081,7 @@ class BuildUIMixin:
         found_vars = set(re.findall(r'\b[a-zA-Z]\b', text)) - reserved
 
         if not found_vars:
-            ttk.Label(self.frame_params, text="Нет переменных (используйте a, b, c...)",
+            ttk.Label(self.frame_params, text=tr.t('gen.no_vars'),
                       foreground="gray").pack()
             return
 

@@ -1,7 +1,7 @@
 import tkinter as tk
 
 APP_NAME = "GraphEditor Pro"
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 GRAPHX_MANIFEST = "manifest.json"
 i = "sin(t*x) + cos(t*y)"
 

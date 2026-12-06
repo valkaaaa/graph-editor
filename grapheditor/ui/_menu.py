@@ -71,10 +71,10 @@ class MenuUIMixin:
         self.filemenu.add_command(label=tr.t('menu.file.console'),
                                   accelerator="Ctrl+`",
                                   command=self._open_console)
-        self.filemenu.add_command(label="DSL-консоль",
+        self.filemenu.add_command(label=tr.t('menu.file.dsl'),
                                   accelerator="Ctrl+Alt+C",
                                   command=self._open_dsl_console)
-        self.filemenu.add_command(label="🌐 Веб-версия...",
+        self.filemenu.add_command(label=tr.t('menu.file.web'),
                                   command=self._open_web_version)
 
         self.filemenu.add_separator()
@@ -123,7 +123,7 @@ class MenuUIMixin:
             command=self._show_palette_dialog)
 
         self.editmenu.add_separator()
-        self.editmenu.add_command(label="📐 Справочник формул",
+        self.editmenu.add_command(label=tr.t('menu.edit.formulas_help'),
                                   command=self._show_formula_help)
         self.editmenu.add_separator()
         self.editmenu.add_command(label=tr.t('menu.edit.clear_all'),
@@ -185,7 +185,7 @@ class MenuUIMixin:
                     label=disp,
                     command=lambda t=tid: self._apply_template(t))
             self.templatemenu.add_cascade(
-                label="Из плагинов", menu=plugin_sub)
+                label=tr.t('menu.plugins.from'), menu=plugin_sub)
 
         self.templatemenu.add_separator()
         self.templatemenu.add_command(
@@ -238,16 +238,23 @@ class MenuUIMixin:
         if not hasattr(self, 'measure_var'):
             self.measure_var = tk.BooleanVar(value=False)
         self.viewmenu.add_checkbutton(
-            label="📏 Линейка",
+            label=tr.t('menu.view.ruler'),
             variable=self.measure_var,
             command=self._toggle_measure)
 
         if not hasattr(self, 'selection_brush_var'):
             self.selection_brush_var = tk.BooleanVar(value=False)
         self.viewmenu.add_checkbutton(
-            label="⬚ Выделение прямоугольником",
+            label=tr.t('menu.view.selection_brush'),
             variable=self.selection_brush_var,
             command=self._toggle_selection_brush)
+
+        if not hasattr(self, 'text_tool_var'):
+            self.text_tool_var = tk.BooleanVar(value=False)
+        self.viewmenu.add_checkbutton(
+            label=tr.t('menu.view.text_tool'),
+            variable=self.text_tool_var,
+            command=self._toggle_text_tool)
 
         self.viewmenu.add_separator()
         self.viewmenu.add_checkbutton(

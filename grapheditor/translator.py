@@ -32,6 +32,7 @@ SUPPORTED_LANGS = [
 INTERNAL_TYPES = [
     # 2D базовые
     "Линия", "Столбчатая", "Гистограмма", "Точечная", "Круговая",
+    "Текст",
     # 2D продвинутые
     "Box plot", "Violin", "Heatmap", "Contour", "Imshow",
     "Treemap", "Sunburst",
@@ -102,6 +103,7 @@ TYPE_TO_KEY = {
     "Гистограмма": "type.hist",
     "Точечная": "type.scatter",
     "Круговая": "type.pie",
+    "Текст": "type.text",
     "Box plot": "type.box",
     "Violin": "type.violin",
     "Heatmap": "type.heatmap",
@@ -260,6 +262,52 @@ ANIM_TO_KEY = {
 
 
 # ============================================================================
+# СООТВЕТСТВИЕ: шаблон формулы → ключ перевода
+# РУ-ключ из FORMULA_TEMPLATES (settings.py) → 'tpl.<internal>'
+# Первый шаблон — сама формула "sin(x) * exp(-x/5)", переводить не нужно.
+# ============================================================================
+TPL_LITERAL_EXPR = "sin(x) * exp(-x/5)"
+TPL_TO_KEY = {
+    "Нормальное распределение": "tpl.normal_distribution",
+    "Затухающие колебания": "tpl.damped_oscillation",
+    "Биения": "tpl.beats",
+    "Сигмоида": "tpl.sigmoid",
+    "Функция Гаусса (erf)": "tpl.gauss_erf",
+    "Гамма-функция": "tpl.gamma_func",
+    "Парабола": "tpl.parabola",
+    "Полином 4-й степени": "tpl.quartic",
+    "Пила / касательная": "tpl.saw_tangent",
+    "Асимптота (1/x)": "tpl.asymptote",
+    "Логарифм": "tpl.logarithm",
+    "Функция Бесселя J₀": "tpl.bessel_j0",
+    "Фрактал (x * sin(1/x))": "tpl.fractal",
+    "Лиссажу 3:5": "tpl.lissajous_3_5",
+    "Лиссажу 5:7": "tpl.lissajous_5_7",
+    "Сердце": "tpl.heart",
+    "Циклоида": "tpl.cycloid",
+    "Астроида": "tpl.astroid",
+    "Спирограф": "tpl.spirograph",
+    "Эпициклоид": "tpl.epicycloid",
+    "Роза 6 лепестков": "tpl.rose_6",
+    "Роза 4 лепестка": "tpl.rose_4",
+    "Кардиоида": "tpl.cardioid",
+    "Лемниската": "tpl.lemniscate",
+    "Спираль Архимеда": "tpl.archimedes_spiral",
+    "Логарифмическая спираль": "tpl.log_spiral",
+    "Улитка Паскаля": "tpl.pascal_snail",
+    "Поверхность (z = sin(r)/r)": "tpl.sinc_surface",
+    "Седло (z = x² - y²)": "tpl.saddle",
+    "3D Спираль": "tpl.spiral3d",
+    "3D Узел (Trefoil)": "tpl.trefoil3d",
+    "Гиперболический параболоид (седло)": "tpl.hyper_paraboloid",
+}
+# Обратное соответствие: внутренний ключ → РУ-ключ FORMULA_TEMPLATES
+KEY_TO_TPL_RU = {v: k for k, v in TPL_TO_KEY.items()}
+# Упорядоченный список внутренних ключей в том же порядке, что в settings.py
+TEMPLATE_INTERNAL_KEYS = [v for k, v in TPL_TO_KEY.items()]
+
+
+# ============================================================================
 # КЛАСС TRANSLATOR
 # ============================================================================
 class Translator:
@@ -333,6 +381,27 @@ class Translator:
         for internal_id in INTERNAL_ANIM_TYPES:
             if self.anim_name(internal_id) == display_text:
                 return internal_id
+        return display_text
+
+    # ----- Шаблоны формул генератора -----
+    def tpl_name(self, ru_key):
+        """Локализованное имя шаблона по РУ-ключу FORMULA_TEMPLATES."""
+        key = TPL_TO_KEY.get(ru_key)
+        if key:
+            return self.t(key)
+        # Literal-формула или неизвестный ключ — выводим как есть
+        return ru_key
+
+    def find_tpl_by_display(self, display_text):
+        """РУ-ключ FORMULA_TEMPLATES по локализованному имени."""
+        if display_text == TPL_LITERAL_EXPR:
+            return TPL_LITERAL_EXPR
+        for ru_key in TPL_TO_KEY:
+            if self.tpl_name(ru_key) == display_text:
+                return ru_key
+        # Прямое совпадение с РУ-ключом
+        if display_text in TPL_TO_KEY:
+            return display_text
         return display_text
 
     # ----- Смена языка -----

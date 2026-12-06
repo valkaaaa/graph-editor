@@ -606,6 +606,14 @@ class ExtrasMixin:
             self._show_plugin_fields(t)
             return
 
+        if t == "Текст":
+            self.frame_x.pack(fill=tk.X)
+            self.frame_y.pack(fill=tk.X)
+            self.hint_label.config(
+                text="Текст: введите текст в поле «Название», X/Y — координаты")
+            self.frame_hint.pack(fill=tk.X)
+            return
+
         if t in ("Круговая", "Кольцевая"):
             self.frame_y.pack(fill=tk.X)
             self.frame_pie_labels.pack(fill=tk.X)
@@ -1199,6 +1207,29 @@ class ExtrasMixin:
         if (hasattr(self, 'plugin_registry')
                 and t in self.plugin_registry.chart_types):
             return self._add_plugin_graph(t)
+
+        # ----- Текстовая аннотация -----
+        if t == "Текст":
+            x_data = self._parse_data(self.entry_x.get()) or [0.0]
+            y_data = self._parse_data(self.entry_y.get()) or [0.0]
+            text = self.entry_label.get().strip() or "Текст"
+            self._snapshot("Добавлен текст")
+            self.line_counter += 1
+            d = self._default_data(
+                'Текст', [x_data[0]], [y_data[0]],
+                label=text[:24],
+                color=self.color_var.get(),
+                text=text,
+                text_size=self.ms_var.get(),
+                font_family=self.settings.get('font_family', 'DejaVu Sans'),
+                subplot_index=self.subplot_index_var.get(),
+            )
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._refresh_stats()
+            return
 
         box_data = []
         heatmap_data = []

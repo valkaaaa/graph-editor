@@ -677,6 +677,168 @@ class IOMixin:
         self.canvas.draw_idle()
 
     # ========================================================================
+    # ИНСТРУМЕНТ «ТЕКСТ» (аннотация по клику на холсте)
+    # ========================================================================
+    def _toggle_text_tool(self):
+        """Включить/выключить инструмент «Текст»."""
+        on = bool(getattr(self, 'text_tool_var', False)
+                  and self.text_tool_var.get())
+        if on:
+            # Взаимоисключение с другими инструментами
+            try:
+                self.drag_points_enabled.set(False)
+            except Exception:
+                pass
+            try:
+                if getattr(self, 'measure_var', None):
+                    self.measure_var.set(False)
+                    self.measure_mode = False
+            except Exception:
+                pass
+            try:
+                if getattr(self, 'selection_brush_var', None):
+                    self.selection_brush_var.set(False)
+            except Exception:
+                pass
+            self.status_var.set(
+                "Текст: кликните по холсту, чтобы разместить надпись")
+        else:
+            self.status_var.set("")
+
+    def _on_press_text(self, event):
+        """Клик по холсту в режиме «Текст» → диалог → создание аннотации."""
+        on = bool(getattr(self, 'text_tool_var', False)
+                  and self.text_tool_var.get())
+        if not on:
+            return
+        if event.button != 1 or event.inaxes is None:
+            return
+        if event.xdata is None or event.ydata is None:
+            return
+        ax = event.inaxes
+        if hasattr(ax, 'get_zlim'):
+            messagebox.showinfo("Текст",
+                                "Текст размещается только на 2D-холсте")
+            return
+        try:
+            subplot_idx = self.axes.index(ax) if ax in self.axes else 0
+        except Exception:
+            subplot_idx = 0
+        self._prompt_text_annotation(float(event.xdata),
+                                     float(event.ydata), subplot_idx)
+
+    def _prompt_text_annotation(self, x, y, subplot_idx=0):
+        """Диалог ввода текста + выбор цвета, размера и шрифта."""
+        import tkinter.font as tkfont
+
+        PRESET_FONTS = ["DejaVu Sans", "Arial", "Times New Roman",
+                        "Courier New", "Verdana", "Tahoma", "Georgia"]
+
+        win = tk.Toplevel(self.root)
+        win.title("Добавить текст")
+        win.transient(self.root)
+        win.resizable(False, False)
+        win.grab_set()
+
+        text_var = tk.StringVar(value="Текст")
+        color_var = tk.StringVar(value="black")
+        size_var = tk.IntVar(value=12)
+        font_var = tk.StringVar(value=self.settings.get(
+            'font_family', 'DejaVu Sans'))
+
+        pad = ttk.Frame(win, padding=12)
+        pad.pack(fill='both', expand=True)
+
+        ttk.Label(pad, text="Текст:").grid(row=0, column=0, sticky='w',
+                                           pady=2)
+        entry = ttk.Entry(pad, textvariable=text_var, width=30)
+        entry.grid(row=0, column=1, columnspan=3, sticky='ew',
+                   padx=6, pady=2)
+
+        ttk.Label(pad, text="Цвет:").grid(row=1, column=0, sticky='w',
+                                          pady=2)
+
+        def _update_sample(*_args):
+            try:
+                sample.config(fg=color_var.get(),
+                              font=(font_var.get(),
+                                    int(size_var.get())))
+            except Exception:
+                pass
+
+        color_entry = ttk.Entry(pad, textvariable=color_var, width=12)
+        color_entry.grid(row=1, column=1, sticky='w', padx=6, pady=2)
+
+        def _pick_color():
+            from tkinter import colorchooser
+            c = colorchooser.askcolor(title="Цвет текста",
+                                      initialcolor=color_var.get())
+            if c and c[1]:
+                color_var.set(c[1])
+
+        ttk.Button(pad, text="…", width=3,
+                   command=_pick_color).grid(row=1, column=2, sticky='w')
+
+        ttk.Label(pad, text="Размер:").grid(row=2, column=0, sticky='w',
+                                            pady=2)
+        ttk.Spinbox(pad, from_=6, to=72, textvariable=size_var,
+                    width=6).grid(row=2, column=1, sticky='w',
+                                  padx=6, pady=2)
+
+        ttk.Label(pad, text="Шрифт:").grid(row=3, column=0, sticky='w',
+                                           pady=2)
+        font_combo = ttk.Combobox(pad, textvariable=font_var,
+                                  values=PRESET_FONTS,
+                                  state='readonly', width=20)
+        font_combo.grid(row=3, column=1, columnspan=2, sticky='w',
+                        padx=6, pady=2)
+
+        sample = ttk.Label(pad, text="АаБб 123", foreground="black",
+                           font=('DejaVu Sans', 12))
+        sample.grid(row=4, column=0, columnspan=4, sticky='w', pady=8)
+
+        color_var.trace_add('write', _update_sample)
+        size_var.trace_add('write', _update_sample)
+        font_var.trace_add('write', _update_sample)
+        _update_sample()
+
+        bf = ttk.Frame(pad)
+        bf.grid(row=5, column=0, columnspan=4, sticky='e', pady=(8, 0))
+
+        def _do_add():
+            text = text_var.get().strip()
+            if not text:
+                messagebox.showwarning("Текст", "Введите текст",
+                                       parent=win)
+                return
+            self._snapshot("Добавлен текст")
+            self.line_counter += 1
+            d = self._default_data(
+                'Текст', [x], [y],
+                label=text[:24],
+                color=color_var.get(),
+                text=text,
+                text_size=int(size_var.get()),
+                font_family=font_var.get(),
+                subplot_index=subplot_idx,
+            )
+            d['artist'] = self._create_artist(d)
+            self.graphs_data.append(d)
+            self._update_listbox()
+            self._redraw()
+            self._refresh_stats()
+            win.destroy()
+            # Не выключаем инструмент — можно добавить ещё одну надпись
+
+        ttk.Button(bf, text="Отмена",
+                   command=win.destroy).pack(side='right', padx=4)
+        ttk.Button(bf, text="Добавить",
+                   command=_do_add).pack(side='right', padx=4)
+
+        entry.focus_set()
+        entry.select_range(0, tk.END)
+
+    # ========================================================================
     # INLINE-РЕДАКТОР
     # ========================================================================
     def _on_inline_edit_press(self, event):

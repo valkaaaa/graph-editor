@@ -1,4 +1,4 @@
-GraphEditor Pro v1.6.0
+GraphEditor Pro v1.7.0
 ===========================================================
 project:
     assets:

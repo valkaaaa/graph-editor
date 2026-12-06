@@ -54,6 +54,8 @@ class BasePlotsMixin:
         self.canvas.mpl_connect('button_press_event', self._on_inline_edit_press)
         # --- Инструмент "Линейка" ---
         self.canvas.mpl_connect('button_press_event', self._on_press_measure)
+        # --- Инструмент "Текст" ---
+        self.canvas.mpl_connect('button_press_event', self._on_press_text)
 
     def _style_axes(self):
         for ax in self.axes:
