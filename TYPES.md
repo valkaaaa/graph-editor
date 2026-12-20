@@ -1,6 +1,6 @@
 # GraphEditor Pro — полный список типов графиков
 
-Версия: 1.6.0. Внутренние ID совпадают с `INTERNAL_TYPES`
+Версия: 1.7.0. Внутренние ID совпадают с `INTERNAL_TYPES`
 в `grapheditor/translator.py` и ключами в `TYPE_TO_KEY`.
 
 ## Обозначения

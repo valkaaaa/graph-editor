@@ -1645,7 +1645,7 @@ class DialogsUIMixin:
             try:
                 from .. import __version__
             except ImportError:
-                __version__ = "1.6.0"
+                __version__ = "1.7.0"
 
         # --- Иконка (если есть) ---
         try:

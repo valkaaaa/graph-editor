@@ -2,7 +2,7 @@
 
 Демонстрирует, как создать свою 3D-анимацию.
 Использует физические уравнения (метод Эйлера-Кромера) для расчета
-траектории, а затем проигрывает её в 3D с вращением камеры.
+траектории, а затем проигрывает её в 3D.
 """
 import numpy as np
 
@@ -85,9 +85,7 @@ def create_3d_double_pendulum(app, ax):
 
     # --- 5. Функция обновления (вызывается для каждого кадра) ---
     def update(frame):
-        # Берем кадр из заранее рассчитанной траектории
-        # Умножаем на 3, чтобы маятник двигался быстрее
-        idx = (frame * 3) % len(traj)
+        idx = (frame * 4) % len(traj)
         t1, t2 = traj[idx, 0], traj[idx, 1]
 
         # Вычисляем декартовы координаты в 3D
@@ -118,8 +116,8 @@ def create_3d_double_pendulum(app, ax):
         trace_line.set_data_3d(trace_x, trace_y, trace_z)
 
         # Вращаем камеру для 3D-эффекта!
-        azim = (frame * 0.5) % 360
-        ax.view_init(elev=20, azim=azim)
+        # azim = (frame * 0.5) % 360
+        # ax.view_init(elev=20, azim=azim)
 
         return rod1, rod2, bob1, bob2, trace_line
 

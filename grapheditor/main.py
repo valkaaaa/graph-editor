@@ -348,7 +348,7 @@ def main():
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-                "GraphEditorPro.1.6.0")
+                "GraphEditorPro.1.7.0")
         except Exception as e:
             print(e)
 
