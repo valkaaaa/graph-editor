@@ -301,8 +301,7 @@ class DialogsUIMixin:
         self._console_window = win
 
         tk.Label(win,
-                 text="⚠️ Консоль выполняет код с полными правами. "
-                      "Доступно: app, np, plt, tk, mpl, messagebox, tr.",
+                 text=tr.t('dlg.console_warn'),
                  bg="#2b2b2b", fg="#f39c12", anchor=tk.W,
                  font=('Consolas', 9), padx=6, pady=4).pack(fill=tk.X)
 
@@ -421,7 +420,7 @@ class DialogsUIMixin:
         entry.bind('<Control-Return>', on_ctrl_enter)
         entry.bind('<Up>', on_up)
         entry.bind('<Down>', on_down)
-        write_output("GraphEditor Pro — Python-консоль\n\n")
+        write_output(tr.t('dlg.console_banner'))
 
         btn_frame = ttk.Frame(win)
         btn_frame.pack(fill=tk.X, padx=4, pady=(0, 6))
@@ -439,17 +438,17 @@ class DialogsUIMixin:
                 with open(path, 'r', encoding='utf-8') as f:
                     code = f.read()
                 write_output(
-                    f"--- {os.path.basename(path)} ---\n")
+                    tr.t('dlg.file_exec', name=os.path.basename(path)))
                 execute_with_history(code)
-                write_output("--- Выполнено ---\n")
+                write_output(tr.t('dlg.file_done'))
             except Exception as e:
-                write_output(f"Ошибка: {e}\n")
+                write_output(tr.t('dlg.err', e=e))
 
-        ttk.Button(btn_frame, text="Очистить",
+        ttk.Button(btn_frame, text=tr.t('ui.clear'),
                    command=clear_output).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="Загрузить .py...",
+        ttk.Button(btn_frame, text=tr.t('ui.load_py'),
                    command=run_script).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="Закрыть",
+        ttk.Button(btn_frame, text=tr.t('ui.close'),
                    command=win.destroy).pack(side=tk.RIGHT, padx=2)
         win.after(100, entry.focus_set)
 
@@ -459,87 +458,87 @@ class DialogsUIMixin:
     def _show_formula_help(self):
         """Справочник по доступным математическим функциям."""
         win = tk.Toplevel(self.root)
-        win.title("Справочник формул")
+        win.title(tr.t('help.formula_title'))
         win.transient(self.root)
         win.geometry("720x620")
         win.bind('<Escape>', lambda e: win.destroy())
 
         HELP = {
-            "Тригонометрия": [
-                ("sin(x)",         "Синус"),
-                ("cos(x)",         "Косинус"),
-                ("tan(x)",         "Тангенс"),
-                ("arcsin(x)",      "Арксинус"),
-                ("arccos(x)",      "Арккосинус"),
-                ("arctan(x)",      "Арктангенс"),
-                ("arctan2(y, x)",  "Арктангенс (два аргумента)"),
-                ("sinh(x)",        "Гиперболический синус"),
-                ("cosh(x)",        "Гиперболический косинус"),
-                ("tanh(x)",        "Гиперболический тангенс"),
-                ("deg2rad(x)",     "Градусы → радианы"),
-                ("rad2deg(x)",     "Радианы → градусы"),
+            "trig": [
+                ("sin(x)",         "help.sin"),
+                ("cos(x)",         "help.cos"),
+                ("tan(x)",         "help.tan"),
+                ("arcsin(x)",      "help.arcsin"),
+                ("arccos(x)",      "help.arccos"),
+                ("arctan(x)",      "help.arctan"),
+                ("arctan2(y, x)",  "help.arctan2"),
+                ("sinh(x)",        "help.sinh"),
+                ("cosh(x)",        "help.cosh"),
+                ("tanh(x)",        "help.tanh"),
+                ("deg2rad(x)",     "help.deg2rad"),
+                ("rad2deg(x)",     "help.rad2deg"),
             ],
-            "Экспоненты / логарифмы": [
-                ("exp(x)",         "e^x"),
-                ("exp2(x)",        "2^x"),
-                ("log(x)",         "Натуральный логарифм"),
-                ("log10(x)",       "Логарифм по основанию 10"),
-                ("log2(x)",        "Логарифм по основанию 2"),
-                ("sqrt(x)",        "Квадратный корень"),
-                ("cbrt(x)",        "Кубический корень"),
-                ("power(x, 3)",    "Степень"),
+            "exp": [
+                ("exp(x)",         "help.exp"),
+                ("exp2(x)",        "help.exp2"),
+                ("log(x)",         "help.log"),
+                ("log10(x)",       "help.log10"),
+                ("log2(x)",        "help.log2"),
+                ("sqrt(x)",        "help.sqrt"),
+                ("cbrt(x)",        "help.cbrt"),
+                ("power(x, 3)",    "help.power"),
             ],
-            "Специальные": [
-                ("erf(x)",         "Функция ошибок (интеграл Гаусса)"),
-                ("erfc(x)",        "Дополнительная функция ошибок"),
-                ("gamma(x)",       "Гамма-функция"),
-                ("lgamma(x)",      "Логарифм гамма-функции"),
-                ("jv(0, x)",       "Функция Бесселя J₀"),
-                ("yv(0, x)",       "Функция Бесселя Y₀"),
-                ("heaviside(x)",   "Функция Хевисайда (ступенька)"),
-                ("airy(x)",        "Функция Эйри"),
+            "special": [
+                ("erf(x)",         "help.erf"),
+                ("erfc(x)",        "help.erfc"),
+                ("gamma(x)",       "help.gamma"),
+                ("lgamma(x)",      "help.lgamma"),
+                ("jv(0, x)",       "help.bessel_j0"),
+                ("yv(0, x)",       "help.bessel_y0"),
+                ("heaviside(x)",   "help.heaviside"),
+                ("airy(x)",        "help.airy"),
             ],
-            "Работа с данными": [
-                ("cumsum(x)",      "Накопленная сумма"),
-                ("diff(x)",        "Первая разность"),
-                ("abs(x)",         "Модуль"),
-                ("sign(x)",        "Знак"),
-                ("floor(x)",       "Округление вниз"),
-                ("ceil(x)",        "Округление вверх"),
-                ("clip(x, -1, 1)", "Обрезать по диапазону"),
-                ("where(x>0, x, 0)", "Условие"),
+            "data": [
+                ("cumsum(x)",      "help.cumsum"),
+                ("diff(x)",        "help.diff"),
+                ("abs(x)",         "help.abs"),
+                ("sign(x)",        "help.sign"),
+                ("floor(x)",       "help.floor"),
+                ("ceil(x)",        "help.ceil"),
+                ("clip(x, -1, 1)", "help.clip"),
+                ("where(x>0, x, 0)", "help.where"),
             ],
-            "Комплексные": [
-                ("real(z)",        "Действительная часть"),
-                ("imag(z)",        "Мнимая часть"),
-                ("abs(z)",         "Модуль комплексного"),
-                ("angle(z)",       "Аргумент (фаза)"),
-                ("conj(z)",        "Сопряжённое"),
+            "complex": [
+                ("real(z)",        "help.real"),
+                ("imag(z)",        "help.imag"),
+                ("abs(z)",         "help.abs_c"),
+                ("angle(z)",       "help.angle"),
+                ("conj(z)",        "help.conj"),
             ],
-            "Константы": [
-                ("pi",             "π = 3.14159…"),
-                ("e",              "e = 2.71828…"),
-                ("tau",            "τ = 2π"),
-                ("inf",            "Бесконечность"),
+            "const": [
+                ("pi",             "help.pi"),
+                ("e",              "help.e"),
+                ("tau",            "help.tau"),
+                ("inf",            "help.inf"),
             ],
-            "Переменные": [
-                ("x",              "Независимая переменная"),
-                ("t",              "Время (для анимаций)"),
-                ("y",              "Y-переменная (для 3D)"),
+            "vars": [
+                ("x",              "help.var_x"),
+                ("t",              "help.var_t"),
+                ("y",              "help.var_y"),
             ],
-            "Суммирование": [
-                ("sum(f(n), n, 1, 10)", "Сумма f(n) от 1 до 10 (f(n) может зависеть от x)"),
-                ("Σ(sin(n*x)/n, n, 1, 15)", "Ряд Фурье (прямоугольная волна)"),
-                ("y = sin(x)", "Поддержка уравнений (y= игнорируется)"),
+            "sum": [
+                ("sum(f(n), n, 1, 10)", "help.sum_n"),
+                ("Σ(sin(n*x)/n, n, 1, 15)", "help.fourier"),
+                ("y = sin(x)", "help.equation"),
             ],
-            "Готовые примеры": [
-                ("sin(x) * exp(-x/5)",          "Затухающая синусоида"),
-                ("sin(x) * sin(10 * x)",        "Биения"),
-                ("exp(-x**2 / 2) / sqrt(2*pi)", "Нормальное распределение"),
-                ("1 / (1 + exp(-x))",           "Сигмоида"),
-                ("x * sin(1/x)",                "Колебания с затуханием"),
-                ("sin(x + t)",                  "Анимация: волна"),
-                ("sin(x + t) * cos(y - t)",     "Анимация: 3D волна"),
+            "examples": [
+                ("sin(x) * exp(-x/5)",          "help.ex_damped"),
+                ("sin(x) * sin(10 * x)",        "help.ex_beats"),
+                ("exp(-x**2 / 2) / sqrt(2*pi)", "help.ex_normal"),
+                ("1 / (1 + exp(-x))",           "help.ex_sigmoid"),
+                ("x * sin(1/x)",                "help.ex_osc"),
+                ("sin(x + t)",                  "help.ex_wave"),
+                ("sin(x + t) * cos(y - t)",     "help.ex_wave3d"),
             ],
         }
 
@@ -547,7 +546,7 @@ class DialogsUIMixin:
         top.pack(fill=tk.X)
         ttk.Label(
             top,
-            text="Двойной клик по строке — формула попадёт в поле ввода.",
+            text=tr.t('help.dbl_click_formula'),
             foreground='gray',
         ).pack(anchor=tk.W)
 
@@ -557,19 +556,19 @@ class DialogsUIMixin:
         trees = {}
         for category, items in HELP.items():
             tab = ttk.Frame(nb, padding=5)
-            nb.add(tab, text=category)
+            nb.add(tab, text=tr.t('help.cat_' + category))
 
             tree = ttk.Treeview(
                 tab, columns=('expr', 'desc'),
                 show='headings', height=15)
-            tree.heading('expr', text='Формула')
-            tree.heading('desc', text='Описание')
+            tree.heading('expr', text=tr.t('help.col_expr'))
+            tree.heading('desc', text=tr.t('help.col_desc'))
             tree.column('expr', width=280, anchor=tk.W)
             tree.column('desc', width=380, anchor=tk.W)
             tree.pack(fill=tk.BOTH, expand=True)
 
-            for expr, desc in items:
-                tree.insert('', tk.END, values=(expr, desc))
+            for expr, desc_key in items:
+                tree.insert('', tk.END, values=(expr, tr.t(desc_key)))
             trees[category] = tree
 
         footer = ttk.Frame(win, padding=(10, 5, 10, 10))
@@ -615,9 +614,9 @@ class DialogsUIMixin:
         for tree in trees.values():
             tree.bind('<Double-1>', _on_double_click)
 
-        ttk.Button(footer, text="Вставить",
+        ttk.Button(footer, text=tr.t('ui.insert'),
                     command=_insert).pack(side=tk.RIGHT, padx=2)
-        ttk.Button(footer, text="Закрыть",
+        ttk.Button(footer, text=tr.t('ui.close'),
                     command=win.destroy).pack(side=tk.RIGHT, padx=2)
 
     # ========================================================================
@@ -626,15 +625,9 @@ class DialogsUIMixin:
     def _open_dsl_console(self):
         """Мини-консоль с DSL для быстрого создания графиков."""
         win = tk.Toplevel(self.root)
-        win.title("DSL-консоль")
-        win.geometry("700x500")
-        win.transient(self.root)
+        win.title(tr.t('dsl.title'))
 
-        help_text = (
-            "Введите команду и нажмите Enter. "
-            "Кнопка «? Справка» — все команды с примерами.\n"
-            "Быстрый старт: line x=0..10 y=sin(x)"
-        )
+        help_text = tr.t('dsl.help_text')
         ttk.Label(win, text=help_text, font=('Consolas', 9),
                    background='#2b2b2b', foreground='#d4d4d4',
                    justify=tk.LEFT, padding=8).pack(fill=tk.X)
@@ -722,7 +715,7 @@ class DialogsUIMixin:
                         self.entry_x.delete(0, tk.END)
                         self.entry_x.insert(0, ','.join(map(str, x_vals)))
                         self._add_graph()
-                        log(f"✓ {t_type}: {len(x_vals)} точек", 'ok')
+                        log(tr.t('dsl.dots', t=t_type, n=len(x_vals)), 'ok')
                         return
 
                     x_vals = _parse_range(x_text) if x_text else []
@@ -733,7 +726,7 @@ class DialogsUIMixin:
                         y_arr = self._safe_eval(y_text, x_arr, 0,
                                                  silent=True)
                         if y_arr is None:
-                            log(f"✗ Не удалось вычислить: {y_text}", 'err')
+                            log(tr.t('dsl.calc_err', y=y_text), 'err')
                             return
                         y_vals = (np.asarray(y_arr).tolist()
                                   if hasattr(y_arr, 'tolist')
@@ -751,7 +744,7 @@ class DialogsUIMixin:
                     self.graphs_data.append(d)
                     self._update_listbox()
                     self._redraw()
-                    log(f"✓ {t_type}: {len(x_vals)} точек", 'ok')
+                    log(tr.t('dsl.dots', t=t_type, n=len(x_vals)), 'ok')
 
                 # ---- Анализ ----
                 elif head == 'fit':
@@ -769,7 +762,7 @@ class DialogsUIMixin:
                     elif sub == 'power':
                         self._add_fit('power')
                     else:
-                        log(f"✗ Неизвестный fit: {sub}", 'err')
+                        log(tr.t('dsl.fit_unknown', sub=sub), 'err')
                         return
                     log(f"✓ fit {sub}", 'ok')
 
@@ -780,7 +773,7 @@ class DialogsUIMixin:
                     self.savgol_window_var.set(w)
                     self.savgol_poly_var.set(p)
                     self._apply_savgol()
-                    log(f"✓ SG-фильтр окно={w} порядок={p}", 'ok')
+                    log(tr.t('dsl.sg_done', w=w, p=p), 'ok')
 
                 elif head == 'interp':
                     method = rest[0] if rest else 'cubic'
@@ -789,31 +782,31 @@ class DialogsUIMixin:
                     self.interp_method_var.set(method)
                     self.interp_n_var.set(n)
                     self._apply_interpolation()
-                    log(f"✓ интерполяция {method} n={n}", 'ok')
+                    log(tr.t('dsl.interp_done', method=method, n=n), 'ok')
 
                 elif head == 'derivative':
                     self._add_derivative()
-                    log("✓ производная", 'ok')
+                    log(tr.t('dsl.derivative_ok'), 'ok')
 
                 elif head == 'integral':
                     self._add_integral()
-                    log("✓ интеграл", 'ok')
+                    log(tr.t('dsl.integral_ok'), 'ok')
 
                 # ---- Управление ----
                 elif head == 'clear':
                     self._clear_all()
-                    log("✓ очищено", 'ok')
+                    log(tr.t('dsl.cleared'), 'ok')
 
                 elif head == 'redraw':
                     self._redraw()
-                    log("✓ перерисовано", 'ok')
+                    log(tr.t('dsl.redrawn'), 'ok')
 
                 # ---- Экспорт ----
                 elif head == 'export':
                     fmt = rest[0].lower() if rest else ''
                     path = rest[1] if len(rest) > 1 else ''
                     if not path:
-                        log("✗ укажите путь: export png out.png", 'err')
+                        log(tr.t('dsl.need_path'), 'err')
                         return
                     if fmt == 'png':
                         self.fig.savefig(path, dpi=300,
@@ -837,9 +830,9 @@ class DialogsUIMixin:
                                     w.writerow([xv, yv])
                                 w.writerow([])
                     else:
-                        log(f"✗ неизвестный формат: {fmt}", 'err')
+                        log(tr.t('dsl.fmt_unknown', fmt=fmt), 'err')
                         return
-                    log(f"✓ сохранено: {path}", 'ok')
+                    log(tr.t('dsl.saved', path=path), 'ok')
 
                 else:
                     all_cmds = [
@@ -851,15 +844,16 @@ class DialogsUIMixin:
                     ]
                     similar = [c for c in all_cmds
                                if head[:3] in c or c[:3] in head]
-                    msg = f"✗ неизвестная команда: {head}"
+                    msg = tr.t('dsl.cmd_unknown', head=head)
                     if similar:
-                        msg += f"\n  Возможно: {', '.join(similar[:3])}"
-                    msg += "\n  См. «? Справка» — там все команды."
+                        msg += tr.t('dsl.maybe',
+                                    similar=', '.join(similar[:3]))
+                    msg += tr.t('dsl.see_help')
                     log(msg, 'err')
 
             except Exception as e:
                 import traceback
-                log(f"✗ Ошибка: {e}", 'err')
+                log(tr.t('dsl.err', e=e), 'err')
                 log(traceback.format_exc(), 'err')
 
         history = []
@@ -918,17 +912,16 @@ class DialogsUIMixin:
                 run_callback=_run,
             )
 
-        ttk.Button(btn_frame, text="? Справка",
+        ttk.Button(btn_frame, text=tr.t('dsl.help_btn'),
                     command=_show_help).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="Очистить лог",
+        ttk.Button(btn_frame, text=tr.t('dsl.clear_log'),
                     command=lambda: output.delete('1.0', tk.END)
                     ).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="Закрыть",
+        ttk.Button(btn_frame, text=tr.t('ui.close'),
                     command=win.destroy).pack(side=tk.RIGHT, padx=2)
 
-        log("DSL-консоль готова. Введите команду и нажмите Enter.",
-            'info')
-        log("Пример: line x=0..10 y=sin(x) label='Синус'", 'info')
+        log(tr.t('dsl.ready'), 'info')
+        log(tr.t('dsl.example'), 'info')
         log("", 'info')
 
     # ========================================================================
@@ -937,125 +930,124 @@ class DialogsUIMixin:
     def _show_dsl_help(self, insert_callback=None, run_callback=None):
         """Справочник команд DSL."""
         win = tk.Toplevel(self.root)
-        win.title("DSL — Справочник команд")
+        win.title(tr.t('dsl.help_title'))
         win.transient(self.root)
         win.geometry("820x640")
         win.bind('<Escape>', lambda e: win.destroy())
 
         HELP = {
-            "📈 Графики": [
+            "graphs": [
                 {
                     "cmd": "line x=0..10 y=sin(x)",
-                    "desc": "Линия. x — диапазон (0..10) или список "
-                            "(1,2,3); y — формула или список чисел.",
+                    "desc": "dsl.d_line",
                     "example": "line x=0..10 y=sin(x) label='Синус'",
                 },
                 {
                     "cmd": "line x=1,2,3,4,5 y=2,4,6,8,10",
-                    "desc": "Линия по явным спискам координат.",
+                    "desc": "dsl.d_line_lists",
                     "example": "line x=1,2,3,4,5 y=2,4,6,8,10 label='Данные'",
                 },
                 {
                     "cmd": "scatter x=1,2,3 y=4,5,6",
-                    "desc": "Точечная диаграмма.",
+                    "desc": "dsl.d_scatter",
                     "example": "scatter x=1,2,3,4,5 y=2.5,3.1,4.8,5.2,6.9",
                 },
                 {
                     "cmd": "bar x=A,B,C y=10,20,30",
-                    "desc": "Столбчатая.",
+                    "desc": "dsl.d_bar",
                     "example": "bar x=A,B,C,D y=10,25,18,32",
                 },
                 {
                     "cmd": "hist x=1.5,2.5,1.8 bins=8",
-                    "desc": "Гистограмма.",
+                    "desc": "dsl.d_hist",
                     "example": "hist x=1.2,2.5,1.8,2.1,2.9 bins=8",
                 },
             ],
-            "🔧 Анализ": [
+            "analysis": [
                 {
                     "cmd": "fit poly 2",
-                    "desc": "Полиномиальная аппроксимация.",
+                    "desc": "dsl.d_fit_poly",
                     "example": "fit poly 2",
                 },
                 {
                     "cmd": "fit linear / exp / log / power",
-                    "desc": "Другие виды аппроксимации.",
+                    "desc": "dsl.d_fit_other",
                     "example": "fit linear",
                 },
                 {
                     "cmd": "filter sg window=11 poly=2",
-                    "desc": "Фильтр Савицкого-Голея.",
+                    "desc": "dsl.d_filter_sg",
                     "example": "filter sg window=11 poly=2",
                 },
                 {
                     "cmd": "interp cubic n=500",
-                    "desc": "Интерполяция (linear / cubic / pchip).",
+                    "desc": "dsl.d_interp",
                     "example": "interp cubic n=500",
                 },
                 {
                     "cmd": "derivative",
-                    "desc": "Производная как новая линия.",
+                    "desc": "dsl.d_derivative",
                     "example": "derivative",
                 },
                 {
                     "cmd": "integral",
-                    "desc": "Интеграл как новая линия.",
+                    "desc": "dsl.d_integral",
                     "example": "integral",
                 },
             ],
-            "⚙️ Управление": [
+            "manage": [
                 {
                     "cmd": "clear",
-                    "desc": "Очистить все объекты.",
+                    "desc": "dsl.d_clear",
                     "example": "clear",
                 },
                 {
                     "cmd": "redraw",
-                    "desc": "Перерисовать холст.",
+                    "desc": "dsl.d_redraw",
                     "example": "redraw",
                 },
                 {
                     "cmd": "title 'Заголовок'",
-                    "desc": "Установить заголовок.",
+                    "desc": "dsl.d_title",
                     "example": "title 'Мой график'",
                 },
                 {
                     "cmd": "xlabel 'Time, s'",
-                    "desc": "Подпись оси X.",
+                    "desc": "dsl.d_xlabel",
                     "example": "xlabel 'Time, s'",
                 },
                 {
                     "cmd": "ylabel 'Signal'",
-                    "desc": "Подпись оси Y.",
+                    "desc": "dsl.d_ylabel",
                     "example": "ylabel 'Signal'",
                 },
             ],
-            "💾 Экспорт": [
+            "export": [
                 {
                     "cmd": "export png out.png",
-                    "desc": "PNG (300 DPI).",
+                    "desc": "dsl.d_png",
                     "example": "export png result.png",
                 },
                 {
                     "cmd": "export svg out.svg",
-                    "desc": "SVG (векторный).",
+                    "desc": "dsl.d_svg",
                     "example": "export svg result.svg",
                 },
                 {
                     "cmd": "export pdf out.pdf",
-                    "desc": "PDF (векторный).",
+                    "desc": "dsl.d_pdf",
                     "example": "export pdf result.pdf",
                 },
                 {
                     "cmd": "export csv out.csv",
-                    "desc": "CSV с данными.",
+                    "desc": "dsl.d_csv",
                     "example": "export csv data.csv",
                 },
             ],
-            "🌟 Рецепты": [
+            "recipes": [
                 {
-                    "cmd": "Синусоида",
-                    "desc": "Линия + оформление.",
+                    "cmd": "dsl.r_sine",
+                    "desc": "dsl.d_recipe_sine",
                     "example": (
                         "line x=0..6.28 y=sin(x) label='sin(x)'\n"
                         "title 'График синуса'\n"
@@ -1064,16 +1056,16 @@ class DialogsUIMixin:
                     ),
                 },
                 {
-                    "cmd": "Нормальное распределение",
-                    "desc": "Плотность N(0,1).",
+                    "cmd": "dsl.r_normal",
+                    "desc": "dsl.d_recipe_normal",
                     "example": (
                         "line x=-4..4 y=exp(-x*x/2)/sqrt(2*pi)\n"
                         "title 'Нормальное распределение'"
                     ),
                 },
                 {
-                    "cmd": "Scatter + регрессия",
-                    "desc": "Точки + полином 2-й степени.",
+                    "cmd": "dsl.r_scatter",
+                    "desc": "dsl.d_recipe_scatter",
                     "example": (
                         "scatter x=1,2,3,4,5,6,7,8 y=2.1,4.2,5.9,8.3,10.1,11.8,14.2,15.9\n"
                         "fit poly 2"
@@ -1086,7 +1078,7 @@ class DialogsUIMixin:
         top.pack(fill=tk.X)
         ttk.Label(
             top,
-            text="Двойной клик по строке — команда попадёт в консоль.",
+            text=tr.t('dsl.dbl_click_cmd'),
             foreground='gray',
         ).pack(anchor=tk.W)
 
@@ -1103,15 +1095,19 @@ class DialogsUIMixin:
         trees = {}
         item_data = {}
 
+        def _tcmd(item):
+            cmd = item["cmd"]
+            return tr.t(cmd) if cmd.startswith('dsl.') else cmd
+
         for category, items in HELP.items():
             tab = ttk.Frame(nb, padding=5)
-            nb.add(tab, text=category)
+            nb.add(tab, text=tr.t('dsl.cat_' + category))
 
             tree = ttk.Treeview(
                 tab, columns=('cmd', 'desc'),
                 show='headings', height=15)
-            tree.heading('cmd', text='Команда')
-            tree.heading('desc', text='Описание')
+            tree.heading('cmd', text=tr.t('dsl.col_cmd'))
+            tree.heading('desc', text=tr.t('dsl.col_desc'))
             tree.column('cmd', width=320, anchor=tk.W)
             tree.column('desc', width=420, anchor=tk.W)
             tree.pack(fill=tk.BOTH, expand=True)
@@ -1119,7 +1115,7 @@ class DialogsUIMixin:
             for item in items:
                 iid = tree.insert(
                     '', tk.END,
-                    values=(item["cmd"], item["desc"]))
+                    values=(_tcmd(item), tr.t(item["desc"])))
                 item_data[iid] = item
             trees[category] = tree
 
@@ -1157,7 +1153,7 @@ class DialogsUIMixin:
             if not item:
                 preview_var.set("")
                 return
-            preview_var.set(f"Пример: {item['example']}")
+            preview_var.set(tr.t('dsl.preview', example=item['example']))
 
         for tree in trees.values():
             tree.bind('<<TreeviewSelect>>', _on_select)
@@ -1171,7 +1167,7 @@ class DialogsUIMixin:
             if not insert_callback:
                 win.clipboard_clear()
                 win.clipboard_append(text)
-                preview_var.set("Скопировано в буфер обмена")
+                preview_var.set(tr.t('dsl.copied'))
 
         def _on_double_click(event=None):
             item = _get_selected_item()
@@ -1202,7 +1198,7 @@ class DialogsUIMixin:
             text = item.get("example") or item.get("cmd")
             win.clipboard_clear()
             win.clipboard_append(text)
-            preview_var.set("Скопировано в буфер обмена")
+            preview_var.set(tr.t('dsl.copied'))
 
         def _do_search(*args):
             q = search_var.get().strip().lower()
@@ -1211,14 +1207,14 @@ class DialogsUIMixin:
                 for item in HELP[category]:
                     haystack = (
                         item["cmd"].lower() + " " +
-                        item["desc"].lower() + " " +
+                        tr.t(item["desc"]).lower() + " " +
                         item.get("example", "").lower()
                     )
                     if q and q not in haystack:
                         continue
                     iid = tree.insert(
                         '', tk.END,
-                        values=(item["cmd"], item["desc"]))
+                        values=(_tcmd(item), tr.t(item["desc"])))
                     item_data[iid] = item
             if q:
                 for i, (cat, tree) in enumerate(trees.items()):
@@ -1228,16 +1224,16 @@ class DialogsUIMixin:
 
         search_var.trace_add('write', _do_search)
 
-        ttk.Button(footer, text="Копировать",
+        ttk.Button(footer, text=tr.t('ui.copy'),
                     command=_do_copy).pack(side=tk.LEFT, padx=2)
         if run_callback:
-            ttk.Button(footer, text="▶ Выполнить",
+            ttk.Button(footer, text=tr.t('dsl.run_btn'),
                         command=_do_run).pack(side=tk.LEFT, padx=2)
         if insert_callback:
-            ttk.Button(footer, text="→ Вставить",
+            ttk.Button(footer, text=tr.t('ui.insert_arrow'),
                         command=_do_insert).pack(side=tk.LEFT, padx=2)
 
-        ttk.Button(footer, text="Закрыть",
+        ttk.Button(footer, text=tr.t('ui.close'),
                     command=win.destroy).pack(side=tk.RIGHT, padx=2)
 
     # ========================================================================
@@ -1258,16 +1254,16 @@ class DialogsUIMixin:
 
         reg = self.plugin_registry
         lines = []
-        lines.append(f"Типы графиков: {len(reg.chart_types)}")
-        lines.append(f"Анимации:      {len(getattr(reg, 'animations', {}))}")
-        lines.append(f"Темы:          {len(getattr(reg, 'themes', {}))}")
-        lines.append(f"Шаблоны:       {len(getattr(reg, 'templates', {}))}")
+        lines.append(tr.t('plg.count_types', n=len(reg.chart_types)))
+        lines.append(tr.t('plg.count_anims', n=len(getattr(reg, 'animations', {}))))
+        lines.append(tr.t('plg.count_themes', n=len(getattr(reg, 'themes', {}))))
+        lines.append(tr.t('plg.count_templates', n=len(getattr(reg, 'templates', {}))))
         lines.append('')
         lines.append('—' * 50)
         lines.append('')
 
         if reg.chart_types:
-            lines.append("📊 Типы графиков:")
+            lines.append(tr.t('plg.section_types'))
             for tid, td in reg.chart_types.items():
                 disp = td.display.get(tr.lang) or td.display.get('en') or tid
                 lines.append(f"  • {disp}  (id: {tid})")
@@ -1275,7 +1271,7 @@ class DialogsUIMixin:
                 lines.append('')
 
         if getattr(reg, 'animations', None):
-            lines.append("🎬 Анимации:")
+            lines.append(tr.t('plg.section_anims'))
             for aid, ad in reg.animations.items():
                 disp = (ad["display"].get(tr.lang)
                         or ad["display"].get("en") or aid)
@@ -1283,13 +1279,13 @@ class DialogsUIMixin:
                 lines.append('')
 
         if getattr(reg, 'themes', None):
-            lines.append("🎨 Темы:")
+            lines.append(tr.t('plg.section_themes'))
             for tid, td in reg.themes.items():
                 lines.append(f"  • {td.get('name', tid)}  (id: {tid})")
                 lines.append('')
 
         if getattr(reg, 'templates', None):
-            lines.append("📋 Шаблоны:")
+            lines.append(tr.t('plg.section_templates'))
             for tid, td in reg.templates.items():
                 disp = (td["display"].get(tr.lang)
                         or td["display"].get("en") or tid)
@@ -1307,16 +1303,16 @@ class DialogsUIMixin:
                 and not getattr(reg, 'animations', None) \
                 and not getattr(reg, 'themes', None) \
                 and not getattr(reg, 'templates', None):
-            lines.append("Плагинов не загружено.")
+            lines.append(tr.t('plg.none_loaded'))
             lines.append("")
-            lines.append("Положите .py-файлы в:")
+            lines.append(tr.t('plg.where_place'))
             try:
                 from plugins import PLUGINS_DIR
             except ImportError:
                 from grapheditor.plugins import PLUGINS_DIR
             lines.append(f"  {PLUGINS_DIR}")
             lines.append("")
-            lines.append("Затем: Плагины → Перезагрузить плагины")
+            lines.append(tr.t('plg.reload_hint'))
 
         txt.insert('1.0', '\n'.join(lines))
         txt.configure(state='disabled')
@@ -1433,7 +1429,7 @@ class DialogsUIMixin:
             from grapheditor.settings import CHART_EXAMPLES
 
         win = tk.Toplevel(self.root)
-        win.title("📚 Справочник типов графиков")
+        win.title(tr.t('charthelp.title'))
         win.geometry("960x640")
         win.transient(self.root)
         win.bind('<Escape>', lambda e: win.destroy())
@@ -1441,7 +1437,7 @@ class DialogsUIMixin:
         # ---------- Поиск ----------
         top = ttk.Frame(win, padding=(10, 10, 10, 5))
         top.pack(fill=tk.X)
-        ttk.Label(top, text="🔍 Поиск:").pack(side=tk.LEFT)
+        ttk.Label(top, text=tr.t('ui.search') + ':').pack(side=tk.LEFT)
         search_var = tk.StringVar()
         ttk.Entry(top, textvariable=search_var).pack(
             side=tk.LEFT, fill=tk.X, expand=True, padx=5)
@@ -1479,7 +1475,7 @@ class DialogsUIMixin:
         fields_lbl.pack(fill=tk.X, pady=(0, 10))
 
         ex_frame = ttk.LabelFrame(right_frame,
-                                   text="Пример данных",
+                                   text=tr.t('charthelp.example_data'),
                                    padding=8)
         ex_frame.pack(fill=tk.BOTH, expand=True, pady=5)
 
@@ -1502,7 +1498,7 @@ class DialogsUIMixin:
 
             cats = {}
             for t_id, info in CHART_EXAMPLES.items():
-                cat = info.get('category', 'Прочее')
+                cat = info.get('category', tr.t('charthelp.misc'))
                 disp = tr.type_name(t_id)
                 haystack = (disp + " " + t_id + " " +
                             info.get('desc', '')).lower()
@@ -1526,7 +1522,7 @@ class DialogsUIMixin:
             title_lbl.configure(text=tr.type_name(t_id))
             desc_lbl.configure(text=info.get('desc', ''))
             fields_lbl.configure(
-                text=f"📋 Поля: {info.get('fields', '—')}")
+                text=tr.t('charthelp.fields', fields=info.get('fields', '—')))
 
             parts = []
             if info.get('example_x'):
@@ -1541,7 +1537,7 @@ class DialogsUIMixin:
             example_text.insert(
                 '1.0',
                 '\n\n'.join(parts) if parts
-                else '(нет готового примера)')
+                else tr.t('charthelp.no_example'))
             example_text.configure(state='disabled')
 
             hint_lbl.configure(text=f"💡 {info.get('hint', '')}")
@@ -1606,7 +1602,7 @@ class DialogsUIMixin:
 
             self.notebook.select(0)
             self._show_history(
-                f"Загружен пример: {tr.type_name(t_id)}")
+                tr.t('charthelp.loaded', t=tr.type_name(t_id)))
             win.destroy()
 
         def copy_example():
@@ -1618,15 +1614,15 @@ class DialogsUIMixin:
                 return
             win.clipboard_clear()
             win.clipboard_append(text)
-            self._show_history("Пример скопирован в буфер")
+            self._show_history(tr.t('charthelp.copied'))
 
         tree.bind('<Double-1>', lambda e: apply_example())
 
-        ttk.Button(bottom, text="📋 Копировать",
+        ttk.Button(bottom, text=tr.t('ui.copy'),
                     command=copy_example).pack(side=tk.LEFT, padx=2)
-        ttk.Button(bottom, text="📥 Применить в форму",
+        ttk.Button(bottom, text=tr.t('charthelp.apply'),
                     command=apply_example).pack(side=tk.LEFT, padx=2)
-        ttk.Button(bottom, text="Закрыть",
+        ttk.Button(bottom, text=tr.t('ui.close'),
                     command=win.destroy).pack(side=tk.RIGHT, padx=2)
 
     def _show_about(self):
@@ -1671,22 +1667,19 @@ class DialogsUIMixin:
         # --- Заголовок и Версия ---
         tk.Label(win, text="GraphEditor Pro",
                  font=('Arial', 20, 'bold'), fg='#4f46e5').pack()
-        tk.Label(win, text=f"Версия {__version__}",
+        tk.Label(win, text=f"{tr.t('about.version')} {__version__}",
                  font=('Arial', 10), fg='#666').pack(pady=(0, 15))
 
         # --- Описание ---
-        desc = (
-            "Продвинутый кроссплатформенный редактор графиков\n"
-            "для научной визуализации.\n\n"
-            "130+ типов графиков, 3D-поверхности, анимации,\n"
-            "локальный ИИ, система плагинов и 20 языков."
-        )
+        desc = tr.t('about.desc')
         tk.Label(win, text=desc, justify='center',
                  font=('Arial', 10), fg='#333').pack(pady=10)
 
         # --- Автор и Лицензия ---
-        tk.Label(win, text="Автор: valkaa", font=('Arial', 9)).pack(pady=(10, 2))
-        tk.Label(win, text="Лицензия: MIT", font=('Arial', 9), fg='#666').pack()
+        tk.Label(win, text=tr.t('about.author', name='valkaa'),
+          font=('Arial', 9)).pack(pady=(10, 2))
+        tk.Label(win, text=tr.t('about.license', name='MIT'),
+          font=('Arial', 9), fg='#666').pack()
 
         # --- Ссылки ---
         link_frame = tk.Frame(win)
@@ -1700,9 +1693,9 @@ class DialogsUIMixin:
         lbl_gh.pack(side=tk.LEFT, padx=10)
         lbl_gh.bind("<Button-1>", lambda e: open_url("https://github.com/valkaaaa/graph-editor"))
 
-        lbl_site = tk.Label(link_frame, text="Сайт проекта", fg="blue", cursor="hand2", font=('Arial', 9, 'underline'))
+        lbl_site = tk.Label(link_frame, text=tr.t('about.site'), fg="blue", cursor="hand2", font=('Arial', 9, 'underline'))
         lbl_site.pack(side=tk.LEFT, padx=10)
         lbl_site.bind("<Button-1>", lambda e: open_url("https://graph-editor.ct.ws/"))
 
         # --- Кнопка Закрыть ---
-        ttk.Button(win, text="Закрыть", command=win.destroy, width=15).pack(pady=20)
+        ttk.Button(win, text=tr.t('ui.close'), command=win.destroy, width=15).pack(pady=20)

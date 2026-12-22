@@ -353,7 +353,7 @@ class MenuUIMixin:
         display = THEMES.get(name, {}).get('name', name)
         if not messagebox.askyesno(
                 tr.t('msg.confirm'),
-                f"Удалить тему «{display}»?"):
+                tr.t('menu.theme_delete_q', display=display)):
             return
         try:
             delete_custom_theme(name)
@@ -588,10 +588,8 @@ class MenuUIMixin:
 
         if html_path is None:
             messagebox.showerror(
-                "Веб-версия",
-                "Файл не найден:\n"
-                "  grapheditor/web/index.html\n"
-                "  web/index.html")
+                tr.t('menu.web_title'),
+                tr.t('menu.web_no_file'))
             return
 
         web_dir = os.path.dirname(html_path)
@@ -620,8 +618,8 @@ class MenuUIMixin:
                 ('127.0.0.1', port), handler)
         except OSError as e:
             messagebox.showerror(
-                "Веб-версия",
-                f"Не удалось запустить локальный сервер:\n{e}")
+                tr.t('menu.web_title'),
+                tr.t('menu.web_start_err', e=e))
             return
 
         thread = threading.Thread(
@@ -634,7 +632,7 @@ class MenuUIMixin:
         webbrowser.open(f"http://127.0.0.1:{port}/index.html")
 
         self._show_history(
-            f"Веб-версия: http://127.0.0.1:{port}/index.html")
+            tr.t('menu.web_start_ok', port=port))
 
     def _stop_web_server(self):
         """Останавливает локальный HTTP-сервер."""

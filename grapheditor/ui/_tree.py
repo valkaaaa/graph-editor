@@ -50,10 +50,10 @@ class TreeUIMixin:
 
         group_id = str(uuid.uuid4())[:8]
         group_name = simpledialog.askstring(
-            "Группа", "Название группы:", parent=self.root
-        ) or f"Группа {group_id}"
+            tr.t('tree.group_title'), tr.t('tree.group_name'), parent=self.root
+        ) or tr.t('tree.group_default', group_id=group_id)
 
-        self._snapshot("Создана группа")
+        self._snapshot(tr.t('tree.group_created'))
         for idx in sel:
             self.graphs_data[idx]['group_id'] = group_id
             self.graphs_data[idx]['group_name'] = group_name
@@ -86,7 +86,7 @@ class TreeUIMixin:
 
             # --- НОВОЕ: Группировка ---
             menu.add_separator()
-            menu.add_command(label="📦 Сгруппировать в одну папку",
+            menu.add_command(label=tr.t('ctx.group_into_folder'),
                              command=self._create_group)
 
             menu.add_separator()
@@ -108,13 +108,13 @@ class TreeUIMixin:
 
             # --- НОВОЕ: Слои (Z-order) ---
             menu.add_separator()
-            menu.add_command(label="На передний план",
+            menu.add_command(label=tr.t('ctx.z_front'),
                              command=lambda: self._move_zorder('front'))
-            menu.add_command(label="На задний план",
+            menu.add_command(label=tr.t('ctx.z_back'),
                              command=lambda: self._move_zorder('back'))
-            menu.add_command(label="Поднять на слой выше",
+            menu.add_command(label=tr.t('ctx.z_up'),
                              command=lambda: self._move_zorder('up'))
-            menu.add_command(label="Опустить на слой ниже",
+            menu.add_command(label=tr.t('ctx.z_down'),
                              command=lambda: self._move_zorder('down'))
 
             menu.add_separator()
@@ -271,7 +271,7 @@ class TreeUIMixin:
             update_rows_label()
 
         def clear_all():
-            if messagebox.askyesno(tr.t('msg.confirm'), 'Очистить таблицу?'):
+            if messagebox.askyesno(tr.t('msg.confirm'), tr.t('tree.clear_table')):
                 for item in tree.get_children():
                     tree.delete(item)
                 update_rows_label()

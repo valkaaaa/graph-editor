@@ -354,10 +354,10 @@ class BaseUIMixin:
     def _build_documents_bar(self, parent):
         bar = ttk.Frame(parent)
         bar.pack(fill=tk.X, before=self.plot_notebook)
-        ttk.Button(bar, text="＋ Новый документ",
+        ttk.Button(bar, text=tr.t('ui.doc_new'),
                    command=lambda: self._new_document(switch=True)
                    ).pack(side=tk.LEFT, padx=2, pady=2)
-        ttk.Button(bar, text="✕ Закрыть",
+        ttk.Button(bar, text=tr.t('ui.doc_close'),
                    command=lambda: self._close_document(self.current_doc_idx)
                    ).pack(side=tk.LEFT, padx=2, pady=2)
 

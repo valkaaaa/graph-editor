@@ -75,12 +75,12 @@ class BuildUIMixin:
         console_btn = ttk.Button(statusbar, text="🐍 Python", width=12,
                                  command=self._open_console)
         console_btn.pack(side=tk.RIGHT, padx=5, pady=1)
-        attach_tooltip(console_btn, "Открыть Python-консоль (Ctrl+`)")
+        attach_tooltip(console_btn, tr.t('ui.tip.console'))
 
         dsl_btn = ttk.Button(statusbar, text="⌨️ DSL", width=10,
                              command=self._open_dsl_console)
         dsl_btn.pack(side=tk.RIGHT, padx=5, pady=1)
-        attach_tooltip(dsl_btn, "Открыть DSL-консоль (Ctrl+Alt+C)")
+        attach_tooltip(dsl_btn, tr.t('ui.tip.dsl'))
 
         ttk.Label(statusbar, textvariable=self.perf_var,
                   anchor=tk.E, padding=(5, 2),
@@ -894,42 +894,42 @@ class BuildUIMixin:
         if "3D" in t:
             if t in ("Radial tree 3D", "Ribbon plot 3D", "Waterfall spectrogram 3D",
                      "Riemann surface 3D", "Joyplot 3D", "Isosurface 3D"):
-                return "3D: Специальные"
-            return "3D: Базовые"
+                return tr.t('type.cat.3d_special')
+            return tr.t('type.cat.3d_base')
 
         stats = ("Box plot", "Violin", "Strip plot", "Ridge plot", "Raincloud",
                  "Beanplot", "Swarm", "Cherry", "Dot-and-whisker", "Q-Q", "ECDF",
                  "Hexbin", "Сезонная", "Rolling")
         if t in stats:
-            return "2D: Статистика"
+            return tr.t('type.cat.2d_stats')
 
         networks = ("Дендрограмма", "Cluster", "Sankey", "Alluvial", "Chord",
                     "Сетевой", "Hive", "Arc", "Дерево", "Circle", "Adjacency", "Mapper")
         if t in networks:
-            return "2D: Сетевые и иерархия"
+            return tr.t('type.cat.2d_network')
 
         fin = ("Свечи", "Renko", "Point-and-Figure", "Парето", "Гант", "Воронка", "Bullet")
         if t in fin:
-            return "2D: Финансы и проекты"
+            return tr.t('type.cat.2d_finance')
 
         fields = ("Heatmap", "Contour", "Imshow", "Stream", "Quiver", "Isopleth",
                   "Dot density", "Choropleth", "Cartogram")
         if t in fields:
-            return "2D: Поля и матрицы"
+            return tr.t('type.cat.2d_fields')
 
-        return "2D: Базовые и специальные"
+        return tr.t('type.cat.2d_base')
 
     def _show_type_picker(self):
         """Открывает окно выбора типа графика с поиском и категориями."""
         win = tk.Toplevel(self.root)
-        win.title("Выбор типа графика")
+        win.title(tr.t('type.pick_title'))
         win.geometry("500x650")
         win.transient(self.root)
 
         # Поиск
         search_frame = ttk.Frame(win, padding=10)
         search_frame.pack(fill=tk.X)
-        ttk.Label(search_frame, text="🔍 Поиск:").pack(side=tk.LEFT)
+        ttk.Label(search_frame, text=tr.t('ui.search') + ':').pack(side=tk.LEFT)
         search_var = tk.StringVar()
         search_entry = ttk.Entry(search_frame, textvariable=search_var)
         search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
